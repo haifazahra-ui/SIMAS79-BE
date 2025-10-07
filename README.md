@@ -3,11 +3,13 @@
 Back-end sederhana berbasis **Laravel** untuk latihan REST API.
 
 ## Prasyarat
-- PHP 8.2+, Composer 2.x  
-- MySQL 8 (atau PostgreSQL 15)  
-- (Opsional) Redis 7
+
+-   PHP 8.2+, Composer 2.x
+-   MySQL 8 (atau PostgreSQL 15)
+-   (Opsional) Redis 7
 
 ## Setup Cepat
+
 ```bash
 # 1) Clone
 git clone <repo-url> laravel-be-starter
@@ -29,6 +31,7 @@ php artisan serve
 ```
 
 ## Konfigurasi .env (contoh ringkas)
+
 ```dotenv
 APP_NAME="Laravel Starter"
 APP_ENV=local
@@ -49,6 +52,7 @@ QUEUE_CONNECTION=sync
 ```
 
 ## Struktur Folder (ringkas)
+
 ```
 app/
  ├─ Http/
@@ -62,7 +66,9 @@ database/
 ```
 
 ## Endpoint Latihan (contoh)
+
 Tambahkan di `routes/api.php`:
+
 ```php
 use Illuminate\Support\Facades\Route;
 
@@ -70,11 +76,13 @@ Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
 ```
 
 Coba dengan cURL:
+
 ```bash
 curl http://127.0.0.1:8000/api/health
 ```
 
 ## Perintah Umum
+
 ```bash
 php artisan migrate           # jalankan migrasi
 php artisan migrate:fresh     # reset DB (hati-hati, hapus data)
@@ -84,14 +92,16 @@ php artisan route:list        # lihat daftar route
 ```
 
 ## Tugas Latihan (untuk junior)
-1. Buat model + migrasi `Task` (kolom: `title`, `is_done` boolean).  
-2. Buat controller CRUD sederhana untuk `Task` di `/api/tasks`.  
-3. Validasi input pakai FormRequest.  
+
+1. Buat model + migrasi `Task` (kolom: `title`, `is_done` boolean).
+2. Buat controller CRUD sederhana untuk `Task` di `/api/tasks`.
+3. Validasi input pakai FormRequest.
 4. Buat seeder 5 data dummy dan tampilkan dengan `GET /api/tasks`.
 
 ## Tips Singkat
-- Gunakan **API Resource** untuk response rapi.  
-- Commit kecil: `feat: add Task CRUD` / `fix: request validation`.
+
+-   Gunakan **API Resource** untuk response rapi.
+-   Commit kecil: `feat: add Task CRUD` / `fix: request validation`.
 
 ---
 
