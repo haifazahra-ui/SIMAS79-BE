@@ -3,23 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Http\Requests\TaskRequest;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
     public function index()
     {
+        // Ambil semua task
         return response()->json(Task::all());
     }
 
-    public function store(Request $request)
+    public function store(TaskRequest $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'is_done' => 'boolean',
-        ]);
+        $data = $request->validated();
 
-        $task = Task::create($validated);
+        // Jika is_done tidak dikirim, set default false
+        if (!array_key_exists('is_done', $data)) {
+            $data['is_done'] = false;
+        }
+
+        $task = Task::create($data);
         return response()->json($task, 201);
     }
 
@@ -28,14 +32,9 @@ class TaskController extends Controller
         return response()->json($task);
     }
 
-    public function update(Request $request, Task $task)
+    public function update(TaskRequest $request, Task $task)
     {
-        $validated = $request->validate([
-            'title' => 'sometimes|required|string|max:255',
-            'is_done' => 'boolean',
-        ]);
-
-        $task->update($validated);
+        $task->update($request->validated());
         return response()->json($task);
     }
 
