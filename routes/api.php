@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
+<<<<<<< HEAD
+=======
+
+use App\Http\Controllers\TaskController;
+>>>>>>> 26ad05d (menambahkan api index dan create dan menambahkan beberapa controller models data dumy dan membuat file migrations)
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
 use App\Http\Controllers\KaryawanController;
@@ -10,6 +15,7 @@ use App\Http\Controllers\stok_barangController;
 use App\Http\Controllers\PenjualanAssetController;
 use App\Http\Controllers\HistoriStokController;
 
+<<<<<<< HEAD
 Route::group(['prefix' => 'auth'], function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
@@ -20,6 +26,12 @@ Route::group(['prefix' => 'auth'], function () {
         Route::post('me', [AuthController::class, 'me']);
     });
 });
+=======
+Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
+Route::apiResource('tasks', TaskController::class);
+Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
+Route::apiResource('tasks', TaskController::class);
+>>>>>>> 26ad05d (menambahkan api index dan create dan menambahkan beberapa controller models data dumy dan membuat file migrations)
 
 // api resource inventaris
 Route::get("/inventaris", [InventarisController::class,'index']);
@@ -63,6 +75,7 @@ Route::delete("/stok_barang/{id}", [stok_barangController::class, 'destroy']);
 
 // penjualan asset
 Route::get("/penjualan_asset", [PenjualanAssetController::class, 'index']); 
+<<<<<<< HEAD
 Route::post("/penjualan_asset", [PenjualanAssetController::class, 'store']);
 Route::put("/penjualan_asset/{id}", [PenjualanAssetController::class, 'update']);
 Route::get("/penjualan_asset/{id}", [PenjualanAssetController::class, 'show']);
@@ -72,3 +85,13 @@ Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'destro
 Route::get('/histori-stok', [HistoriStokController::class, 'index']);
 Route::post('/histori-stok', [HistoriStokController::class, 'store']);
 Route::get('/histori-stok/{id}', [HistoriStokController::class, 'show']);
+=======
+Route::post("/penjualan_asset/store", [PenjualanAssetController::class, 'store']);
+Route::put("/penjualan_asset/update/{id}", [PenjualanAssetController::class, 'update']);
+Route::get("/penjualan_asset/show/{id}", [PenjualanAssetController::class, 'show']);
+Route::delete("/penjualan_asset/delete/{id}", [PenjualanAssetController::class, 'desroy']);
+
+// api resource inventaris
+Route::get("/inventaris", [InventarisController::class,'index']);
+Route::post("/inventaris", [InventarisController::class, 'store']);
+>>>>>>> 26ad05d (menambahkan api index dan create dan menambahkan beberapa controller models data dumy dan membuat file migrations)

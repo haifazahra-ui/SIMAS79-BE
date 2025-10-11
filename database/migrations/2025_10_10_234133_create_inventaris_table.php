@@ -9,6 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('inventaris', function (Blueprint $table) {
+
             $table->increments('id_inventaris'); // primary key
             $table->string('nama_barang', 255);
             $table->string('tipe', 50);
