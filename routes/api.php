@@ -38,6 +38,7 @@ Route::get("/inventaris", [InventarisController::class,'index']);
 Route::post("/inventaris", [InventarisController::class, 'store']);
 Route::get('/inventaris/{id}', [InventarisController::class, 'show']);
 Route::put('/inventaris/{id}', [InventarisController::class, 'update']); 
+<<<<<<< HEAD
 Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
 Route::get('/inventaris_search', [InventarisController::class, 'search']);
 Route::get('/aset/{id}', [InventarisController::class, 'showQrDetail']);
@@ -94,4 +95,10 @@ Route::delete("/penjualan_asset/delete/{id}", [PenjualanAssetController::class, 
 // api resource inventaris
 Route::get("/inventaris", [InventarisController::class,'index']);
 Route::post("/inventaris", [InventarisController::class, 'store']);
+<<<<<<< HEAD
 >>>>>>> 26ad05d (menambahkan api index dan create dan menambahkan beberapa controller models data dumy dan membuat file migrations)
+=======
+=======
+Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
+>>>>>>> 7f44ae9 (menambahkan api update delete dan detail dan menambahkan validasi pada update delete dan detail di controller)
+>>>>>>> 8622e05 (menambahkan api update delete dan detail dan menambahkan validasi pada update delete dan detail di controller)
