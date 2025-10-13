@@ -14,14 +14,13 @@ class Inventaris extends Model
         "update_at"
     ];
 
-    protected $table = 'inventaris'; // nama tabel
+    protected $table = 'inventaris';
 
-    protected $primaryKey = 'id_barang'; // primary key sesuai migration
+    protected $primaryKey = 'id_barang';
 
-    public $incrementing = true; // SERIAL -> auto increment
+    public $incrementing = true;
 
-    protected $keyType = 'int'; // tipe integer
-
+    protected $keyType = 'int';
     protected $fillable = [
         'id_inventaris',
         'nama_barang',
