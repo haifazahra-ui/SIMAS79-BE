@@ -40,6 +40,11 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             StokKebutuhanSeeder::class,
+             KaryawanSeeder::class,
+             InventarisSeeder::class,
+             KendalaBarangSeeder::class,
+             PeminjamanPengembalianSeeder::class,
+             PenjualanAssetSeeder::class,
         ]);
 
         // Tambahkan seeder lain di sini
