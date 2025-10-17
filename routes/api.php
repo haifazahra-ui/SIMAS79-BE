@@ -5,7 +5,8 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
 use App\Http\Controllers\KaryawanController;
-
+use App\Http\Controllers\stok_kebutuhanController;
+use App\Http\Controllers\PenjualanAssetController;
 
 Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
 Route::apiResource('tasks', TaskController::class);
@@ -38,9 +39,24 @@ Route::get('/karyawans/{id}', [KaryawanController::class, 'show']);
 
 //api resource kendalabarang
 use App\Http\Controllers\KendalaBarangController;
-
 Route::get('/kendala-barang', [KendalaBarangController::class, 'index']);
 Route::post('/kendala-barang', [KendalaBarangController::class, 'store']);
 Route::get('/kendala-barang/{id}', [KendalaBarangController::class, 'show']);
 Route::put('/kendala-barang/{id}', [KendalaBarangController::class, 'update']);
 Route::delete('/kendala-barang/{id}', [KendalaBarangController::class, 'destroy']);
+
+//stok kebutuhan
+
+Route::get("/stok_kebutuhan", [stok_kebutuhanController::class, 'index']); 
+Route::post("/stok_kebutuhan/store", [stok_kebutuhanController::class, 'store']);
+Route::put("/stok_kebutuhan/update/{id}", [stok_kebutuhanController::class, 'update']);
+Route::get("/stok_kebutuhan/show/{id}", [stok_kebutuhanController::class, 'show']);
+Route::delete("/stok_kebutuhan/delete/{id}", [stok_kebutuhanController::class, 'desroy']);
+
+// Add routes for PenjualanAsset
+
+Route::get("/penjualan_asset", [PenjualanAssetController::class, 'index']); 
+Route::post("/penjualan_asset/store", [PenjualanAssetController::class, 'store']);
+Route::put("/penjualan_asset/update/{id}", [PenjualanAssetController::class, 'update']);
+Route::get("/penjualan_asset/show/{id}", [PenjualanAssetController::class, 'show']);
+Route::delete("/penjualan_asset/delete/{id}", [PenjualanAssetController::class, 'desroy']);
