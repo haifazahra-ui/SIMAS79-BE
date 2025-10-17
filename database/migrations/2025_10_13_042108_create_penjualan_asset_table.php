@@ -11,26 +11,29 @@ return new class extends Migration
     {
         Schema::create('penjualan_asset', function (Blueprint $table) {
             $table->id('id_penjualan');
-            $table->unsignedBigInteger('id_barang');
-            $table->unsignedBigInteger('id_peminjaman')->nullable();
-            $table->string('nama_pembeli', 100);
+
+            // 🔄 Relasi baru
+            $table->unsignedInteger('id_inventaris')->nullable(); // relasi ke inventaris
+            $table->unsignedBigInteger('id_karyawan')->nullable(); // relasi ke karyawan
             $table->timestamp('tanggal_penjualan')->default(DB::raw('CURRENT_TIMESTAMP'));
             $table->decimal('harga_jual', 15, 2);
-            $table->string('status_penjualan', 30)->default('terjual');
+            $table->enum('status', ['Open', 'In progress', 'Closed'])->default('Open');
             $table->string('metode_pembayaran', 50)->nullable();
             $table->string('kondisi_barang', 100)->nullable();
             $table->text('keterangan')->nullable();
             $table->timestamps();
 
-            $table->foreign('id_barang')
-                ->references('id_barang')
+            // 🔄 Relasi ke tabel inventaris
+            $table->foreign('id_inventaris')
+                ->references('id_inventaris')
                 ->on('inventaris')
                 ->onUpdate('cascade')
-                ->onDelete('restrict');
+                ->onDelete('set null');
 
-            $table->foreign('id_peminjaman')
-                ->references('id_peminjaman')
-                ->on('peminjaman_pengembalian')
+            // 🔄 Relasi ke tabel karyawan
+            $table->foreign('id_karyawan')
+                ->references('id')
+                ->on('karyawan')
                 ->onUpdate('cascade')
                 ->onDelete('set null');
         });

@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
+use App\Http\Controllers\KaryawanController;
+
 
 Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
 Route::apiResource('tasks', TaskController::class);
@@ -14,6 +16,11 @@ Route::apiResource('tasks', TaskController::class);
 // api resource inventaris
 Route::get("/inventaris", [InventarisController::class,'index']);
 Route::post("/inventaris", [InventarisController::class, 'store']);
+Route::get('/inventaris/{id}', [InventarisController::class, 'show']);
+Route::put('/inventaris/{id}', [InventarisController::class, 'update']); 
+Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
+Route::patch('/inventaris/{id}/status', [InventarisController::class, 'updateStatus']);
+Route::get('/inventaris_search', [InventarisController::class, 'search']);
 
 //api resource peminjaman_pengembalian
 Route::get("/pinjamkembalis", [PinjamKembaliController::class,'index']);
@@ -21,3 +28,19 @@ Route::post("/pinjamkembalis", [PinjamKembaliController::class, 'store']);
 Route::put('/pinjamkembalis/{id_peminjaman}', [PinjamKembaliController::class, 'update']);
 Route::delete('/pinjamkembalis/{id_peminjaman}', [PinjamKembaliController::class, 'destroy']);
 Route::get('/pinjamkembalis/{id_peminjaman}', [PinjamKembaliController::class, 'show']);
+
+//api resource karyawan
+Route::get('/karyawans', [KaryawanController::class, 'index']);
+Route::post('/karyawans', [KaryawanController::class, 'store']);
+Route::put('/karyawans/{id}', [KaryawanController::class, 'update']);
+Route::delete('/karyawans/{id}', [KaryawanController::class, 'destroy']);
+Route::get('/karyawans/{id}', [KaryawanController::class, 'show']);
+
+//api resource kendalabarang
+use App\Http\Controllers\KendalaBarangController;
+
+Route::get('/kendala-barang', [KendalaBarangController::class, 'index']);
+Route::post('/kendala-barang', [KendalaBarangController::class, 'store']);
+Route::get('/kendala-barang/{id}', [KendalaBarangController::class, 'show']);
+Route::put('/kendala-barang/{id}', [KendalaBarangController::class, 'update']);
+Route::delete('/kendala-barang/{id}', [KendalaBarangController::class, 'destroy']);

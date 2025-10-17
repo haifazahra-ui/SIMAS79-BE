@@ -9,20 +9,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('inventaris', function (Blueprint $table) {
-            $table->increments('id_barang');
-            $table->integer('id_inventaris')->unique();
-            $table->text('nama_barang');
+            $table->increments('id_inventaris'); // primary key
+            $table->string('nama_barang', 255);
             $table->string('tipe', 50);
-            $table->string('no_inventaris', 50)->unique(); 
+            $table->string('no_inventaris', 50)->unique();
             $table->enum('kondisi', ['baik', 'rusak']);
-            $table->enum('status', ['tersedia', 'dipinjam', 'dikembalikan']);
+            // UPDATED: enum status sesuai koreksi
+            $table->enum('status', ['Tersedia', 'Dipinjam', 'Terjual', 'Tidak tersedia'])->default('Tersedia');
             $table->decimal('harga', 15, 2);
             $table->text('spesifikasi_barang')->nullable();
             $table->text('keterangan')->nullable();
-            $table->text('last_check_notes')->nullable();
-            $table->date('last_check_date')->nullable();
-            $table->string('kode_qr', 255)->nullable();
-            $table->timestamps(); 
+            $table->string('foto', 255)->nullable();
+            $table->timestamps();
         });
     }
 
