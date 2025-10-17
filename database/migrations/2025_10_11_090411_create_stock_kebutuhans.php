@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-         Schema::create('stoks_kebutuhan', function (Blueprint $table) {
+         Schema::create('stoks_kebutuhans', function (Blueprint $table) {
             $table->increments('id_kebutuhan'); // Primary Key
             $table->string('nama_kebutuhan', 100);
             $table->integer('kuantitas');

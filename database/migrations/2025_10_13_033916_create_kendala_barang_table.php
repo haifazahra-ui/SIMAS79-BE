@@ -12,16 +12,18 @@ return new class extends Migration
         Schema::create('kendala_barang', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('id_karyawan')->nullable();
-            $table->string('nama_barang', 100);
+            $table->unsignedInteger('id_inventaris')->nullable(); // relasi ke inventaris
             $table->text('deskripsi_kendala')->nullable();
             $table->date('tanggal_kendala')->default(DB::raw('CURRENT_DATE'));
             $table->timestamps();
 
-            // Foreign key ke tabel karyawan
             $table->foreign('id_karyawan')
-                  ->references('id')
-                  ->on('karyawan')
-                  ->onDelete('set null');
+                ->references('id')->on('karyawan')
+                ->onDelete('set null');
+
+            $table->foreign('id_inventaris')
+                ->references('id_inventaris')->on('inventaris')
+                ->onDelete('set null');
         });
     }
 

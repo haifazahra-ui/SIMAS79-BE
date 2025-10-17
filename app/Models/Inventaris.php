@@ -8,21 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class Inventaris extends Model
 {
     use HasFactory;
-    protected $guarded = [
-        "id",
-        "created_at",
-        "updated_at"
-    ];
 
     protected $table = 'inventaris';
-
-    protected $primaryKey = 'id_barang';
-
+    protected $primaryKey = 'id_inventaris';
     public $incrementing = true;
-
     protected $keyType = 'int';
+
     protected $fillable = [
-        'id_inventaris',
         'nama_barang',
         'tipe',
         'no_inventaris',
@@ -31,8 +23,18 @@ class Inventaris extends Model
         'harga',
         'spesifikasi_barang',
         'keterangan',
-        'last_check_notes',
-        'last_check_date',
-        'kode_qr',
+        'foto',
     ];
+
+    // Relasi ke peminjaman
+    public function peminjaman()
+    {
+        return $this->hasMany(Pinjamkembali::class, 'id_inventaris', 'id_inventaris');
+    }
+
+    // Relasi ke kendala barang
+    public function kendala()
+    {
+        return $this->hasMany(KendalaBarang::class, 'id_inventaris', 'id_inventaris');
+    }
 }

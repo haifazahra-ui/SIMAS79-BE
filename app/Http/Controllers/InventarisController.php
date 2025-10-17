@@ -2,57 +2,53 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use App\Models\Inventaris;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Http\Response;
+
 class InventarisController extends Controller
 {
-    public function index () {
-        $inventaris = Inventaris::all();
+    /**
+     * 🔹 Menampilkan semua data inventaris (dengan relasi terkait)
+     */
+    public function index()
+    {
+        $data = Inventaris::with(['peminjaman', 'kendala'])->get();
 
         return response()->json([
-            "message" => "Successfully fetched inventaris.",
-            "data" => $inventaris
+            'message' => 'Daftar inventaris berhasil diambil.',
+            'total' => $data->count(),
+            'data' => $data
         ], Response::HTTP_OK);
     }
 
-    public function store (Request $request){
-         $validator = Validator::make($request->all(), [
-        'id_inventaris' => 'required|integer|unique:inventaris,id_inventaris',
-        'nama_barang' => 'required|string|max:255',
-        'tipe' => 'required|string|max:50',
-        'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
-        'kondisi' => 'required|in:baik,rusak',
-        'status' => 'required|in:tersedia,dipinjam,dikembalikan',
-        'harga' => 'required|numeric|min:0',
-        'spesifikasi_barang' => 'nullable|string',
-        'keterangan' => 'nullable|string',
-        'last_check_notes' => 'nullable|string',
-        'last_check_date' => 'nullable|date',
-        'kode_qr' => 'nullable|string|max:255',
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'nama_barang' => 'required|string|max:255',
+            'tipe' => 'required|string|max:50',
+            'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
+            'kondisi' => 'required|in:baik,rusak',
+            'status' => 'required|in:Tersedia,Dipinjam,Terjual,Tidak tersedia',
+            'harga' => 'required|numeric|min:0',
+            'spesifikasi_barang' => 'nullable|string',
+            'keterangan' => 'nullable|string',
+            'foto' => 'nullable|string|max:255',
         ]);
 
-        if($validator->fails()) {
+        if ($validator->fails()) {
             return response()->json([
-                "message" => "Failed creating a new inventaris.",
-                "errors" => $validator->errors()
-            ], Response::HTTP_NOT_ACCEPTABLE);
+                'message' => 'Gagal menambahkan inventaris.',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $validated = $validator->validated();
-        try{
-        $createdInventaris = Inventaris::create($validated);
-        }catch(\Exception $e) { 
-            return response()->json([
-                "message" => "Failed creating a new inventaris.",
-                "error" => $e->getMessage()
-            ]);
-        }
+        $inventaris = Inventaris::create($validator->validated());
 
         return response()->json([
-                "message" => "Successfully created a inventaris.",
-                "data" => $createdInventaris
-            ]);
+            'message' => 'Inventaris berhasil ditambahkan.',
+            'data' => $inventaris
+        ], Response::HTTP_CREATED);
     }
 }
