@@ -5,6 +5,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\KendalaBarangController;
 use App\Http\Controllers\stok_kebutuhanController;
 use App\Http\Controllers\PenjualanAssetController;
 
@@ -23,6 +24,7 @@ Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
 Route::patch('/inventaris/{id}/status', [InventarisController::class, 'updateStatus']);
 Route::get('/inventaris_search', [InventarisController::class, 'search']);
 
+
 //api resource peminjaman_pengembalian
 Route::get("/pinjamkembalis", [PinjamKembaliController::class,'index']);
 Route::post("/pinjamkembalis", [PinjamKembaliController::class, 'store']);
@@ -37,8 +39,8 @@ Route::put('/karyawans/{id}', [KaryawanController::class, 'update']);
 Route::delete('/karyawans/{id}', [KaryawanController::class, 'destroy']);
 Route::get('/karyawans/{id}', [KaryawanController::class, 'show']);
 
+
 //api resource kendalabarang
-use App\Http\Controllers\KendalaBarangController;
 Route::get('/kendala-barang', [KendalaBarangController::class, 'index']);
 Route::post('/kendala-barang', [KendalaBarangController::class, 'store']);
 Route::get('/kendala-barang/{id}', [KendalaBarangController::class, 'show']);
