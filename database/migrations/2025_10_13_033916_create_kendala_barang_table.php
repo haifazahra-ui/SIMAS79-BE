@@ -12,9 +12,10 @@ return new class extends Migration
         Schema::create('kendala_barang', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('id_karyawan')->nullable();
-            $table->unsignedInteger('id_inventaris')->nullable(); // relasi ke inventaris
+            $table->unsignedInteger('id_inventaris')->nullable();
             $table->text('deskripsi_kendala')->nullable();
             $table->date('tanggal_kendala')->default(DB::raw('CURRENT_DATE'));
+            $table->enum('status', ['Open', 'In progress', 'Closed'])->default('Open');
             $table->timestamps();
 
             $table->foreign('id_karyawan')

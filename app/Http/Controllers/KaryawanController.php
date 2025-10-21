@@ -11,22 +11,20 @@ use Illuminate\Support\Facades\DB;
 class KaryawanController extends Controller
 {
     /**
-     * Tampilkan list karyawan.
-     *
-     * Dukungan:
-     * - ?page=n (pagination)
-     * - ?per_page=m (jumlah per halaman)
-     * - ?q=keyword (cari di nama atau nip)
+     *hapus bagian ini untuk konten
+     *hapus bagian ini untuk konten
+     * hapus bagian ini untuk konten
+     * - hapus bagian ini untuk konten
+     * - hapus bagian ini untuk konten
+     * - hapus bagian ini untuk konten
      */
     public function index(Request $request)
     {
-        // default pagination
         $perPage = (int) $request->query('per_page', 15);
         $perPage = $perPage > 0 ? min($perPage, 100) : 15; // batas max 100
 
         $q = $request->query('q');
-
-        // query builder
+        
         $query = Karyawan::query();
 
         if (!empty($q)) {
@@ -36,7 +34,6 @@ class KaryawanController extends Controller
             });
         }
 
-        // jika user ingin semua tanpa pagination, bisa tambahkan ?all=1
         if ($request->query('all') == '1') {
             $items = $query->orderBy('nama')->get();
             return response()->json([
@@ -46,7 +43,6 @@ class KaryawanController extends Controller
             ], Response::HTTP_OK);
         }
 
-        // pagination
         $page = $request->query('page', 1);
         $paginator = $query->orderBy('nama')->paginate($perPage, ['*'], 'page', $page);
 
@@ -62,7 +58,6 @@ class KaryawanController extends Controller
 
     public function store(Request $request)
 {
-    // ✅ Validasi manual agar tidak redirect ke HTML
     $validator = Validator::make($request->all(), [
         'nip' => 'required|string|max:20|unique:karyawan,nip',
         'nama' => 'required|string|max:100|unique:karyawan,nama',
@@ -73,7 +68,6 @@ class KaryawanController extends Controller
         'nama.unique' => 'Nama karyawan sudah terdaftar.',
     ]);
 
-    // ❌ Jika validasi gagal → kembalikan JSON error 422
     if ($validator->fails()) {
         return response()->json([
             'message' => 'Cannot add because the data already exists.',
@@ -82,16 +76,15 @@ class KaryawanController extends Controller
     }
 
     try {
-        // 🚀 Simpan data baru
         $karyawan = Karyawan::create($validator->validated());
 
         return response()->json([
             'message' => 'Successfully created a new karyawan.',
+            'total' => $karyawan->count(),
             'data' => $karyawan
         ], Response::HTTP_OK);
 
     } catch (\Exception $e) {
-        // ⚠️ Tangani error tak terduga
         return response()->json([
             'message' => 'Failed creating a new karyawan.',
             'error' => $e->getMessage()
@@ -101,7 +94,6 @@ class KaryawanController extends Controller
 
 public function update(Request $request, $id)
 {
-    // ✅ Validasi data (tidak boleh duplikat kecuali dirinya sendiri)
     $validator = Validator::make($request->all(), [
         'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
         'nama' => "required|string|max:100|unique:karyawan,nama,{$id}",
@@ -122,7 +114,6 @@ public function update(Request $request, $id)
     try {
         $karyawan = Karyawan::findOrFail($id);
 
-        // 🔍 Cek apakah sedang meminjam barang
         $sedangMeminjam = DB::table('peminjaman_pengembalian')
             ->where('id_karyawan', $karyawan->id)
             ->where('status', 'Dipinjam')
@@ -134,11 +125,11 @@ public function update(Request $request, $id)
             ], Response::HTTP_FORBIDDEN);
         }
 
-        // 🚀 Update data jika aman
         $karyawan->update($validator->validated());
 
         return response()->json([
             'message' => 'Successfully updated karyawan.',
+            'total' => $karyawan->count(),
             'data' => $karyawan
         ], Response::HTTP_OK);
 
@@ -155,7 +146,6 @@ public function destroy($id)
     try {
         $karyawan = Karyawan::findOrFail($id);
 
-        // 🔍 Cek apakah karyawan sedang meminjam barang
         $sedangMeminjam = DB::table('peminjaman_pengembalian')
             ->where('id_karyawan', $karyawan->id)
             ->where('status', 'Dipinjam')
@@ -167,7 +157,6 @@ public function destroy($id)
             ], Response::HTTP_FORBIDDEN);
         }
 
-        // 🚀 Hapus data karyawan
         $karyawan->delete();
 
         return response()->json([
@@ -189,10 +178,8 @@ public function destroy($id)
 public function show($id)
 {
     try {
-        // 🔍 Cari data karyawan
         $karyawan = Karyawan::findOrFail($id);
 
-        // 🔗 Ambil juga daftar peminjaman milik karyawan ini (jika ingin tampilkan)
         $peminjaman = DB::table('peminjaman_pengembalian')
             ->where('id_karyawan', $karyawan->id)
             ->select('id_peminjaman', 'nama_barang', 'tanggal_peminjaman', 'tanggal_pengembalian', 'status')
