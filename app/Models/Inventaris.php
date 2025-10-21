@@ -26,7 +26,12 @@ class Inventaris extends Model
         'foto',
     ];
 
+<<<<<<< HEAD
 
+=======
+    // Relasi ke peminjaman
+<<<<<<< HEAD
+>>>>>>> dacb71f (fix: set primary key id_barang di model Inventaris agar find, update, dan delete berfungsi dengan benar)
     public function peminjaman()
     {
         return $this->hasMany(Pinjamkembali::class, 'id_inventaris', 'id_inventaris');
@@ -36,4 +41,16 @@ class Inventaris extends Model
     {
         return $this->hasMany(KendalaBarang::class, 'id_inventaris', 'id_inventaris');
     }
+=======
+    // public function peminjaman()
+    // {
+    //     return $this->hasMany(Pinjamkembali::class, 'id_inventaris', 'id_inventaris');
+    // }
+
+    // // Relasi ke kendala barang
+    // public function kendala()
+    // {
+    //     return $this->hasMany(KendalaBarang::class, 'id_inventaris', 'id_inventaris');
+    // }
+>>>>>>> 3b0b1e9 (fix: set primary key id_barang di model Inventaris agar find, update, dan delete berfungsi dengan benar)
 }

@@ -39,6 +39,7 @@ Route::post("/inventaris", [InventarisController::class, 'store']);
 Route::get('/inventaris/{id}', [InventarisController::class, 'show']);
 Route::put('/inventaris/{id}', [InventarisController::class, 'update']); 
 <<<<<<< HEAD
+<<<<<<< HEAD
 Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
 Route::get('/inventaris_search', [InventarisController::class, 'search']);
 Route::get('/aset/{id}', [InventarisController::class, 'showQrDetail']);
@@ -101,4 +102,11 @@ Route::post("/inventaris", [InventarisController::class, 'store']);
 =======
 Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
 >>>>>>> 7f44ae9 (menambahkan api update delete dan detail dan menambahkan validasi pada update delete dan detail di controller)
+<<<<<<< HEAD
 >>>>>>> 8622e05 (menambahkan api update delete dan detail dan menambahkan validasi pada update delete dan detail di controller)
+=======
+=======
+Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
+Route::get('/inventaris_search', [InventarisController::class, 'search']);
+>>>>>>> 3b0b1e9 (fix: set primary key id_barang di model Inventaris agar find, update, dan delete berfungsi dengan benar)
+>>>>>>> dacb71f (fix: set primary key id_barang di model Inventaris agar find, update, dan delete berfungsi dengan benar)
