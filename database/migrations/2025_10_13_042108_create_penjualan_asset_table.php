@@ -17,9 +17,8 @@ return new class extends Migration
             $table->unsignedBigInteger('id_karyawan')->nullable(); // relasi ke karyawan
             $table->timestamp('tanggal_penjualan')->default(DB::raw('CURRENT_TIMESTAMP'));
             $table->decimal('harga_jual', 15, 2);
-            $table->enum('status', ['Open', 'In progress', 'Closed'])->default('Open');
-            $table->string('metode_pembayaran', 50)->nullable();
-            $table->string('kondisi_barang', 100)->nullable();
+            $table->enum('status', ['Dibeli', 'Dicicil', 'Dibatalkan']);
+            $table->enum('metode_pembayaran', ['Transfer', 'Cash']);
             $table->text('keterangan')->nullable();
             $table->timestamps();
 
