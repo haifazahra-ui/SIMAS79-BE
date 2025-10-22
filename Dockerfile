@@ -1,48 +1,44 @@
 # ----------------------------------------------------
-# Stage 1: Build dependencies dengan Composer
+# Stage 1: Build dependencies with Composer
 # ----------------------------------------------------
-FROM composer:2.7 AS vendor
+FROM docker.io/composer:2.7 AS build
 
 WORKDIR /app
 
-# Copy composer files terlebih dahulu
+# Copy dependency files
 COPY composer.json composer.lock ./
 
-# Install dependency Laravel
-RUN composer install --no-dev --optimize-autoloader --no-interaction
-
-# Copy semua file
+# Copy full source code
 COPY . .
 
-# ----------------------------------------------------
-# Stage 2: Setup Laravel App di PHP-FPM
-# ----------------------------------------------------
-FROM php:8.2-fpm
+# Install PHP dependencies (no dev)
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-# Install ekstensi PHP yang dibutuhkan Laravel
+# ----------------------------------------------------
+# Stage 2: Run Laravel App (without PHP-FPM)
+# ----------------------------------------------------
+FROM docker.io/php:8.2-cli AS runner
+
+# Install PHP extensions required by Laravel
 RUN apt-get update && apt-get install -y \
-    zip unzip git libpng-dev libonig-dev libxml2-dev libzip-dev curl && \
-    docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip && \
+    libpq-dev zip unzip git libpng-dev libonig-dev libxml2-dev libzip-dev curl && \
+    docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd zip && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Set working directory
 WORKDIR /var/www/html
 
-# Copy vendor dari stage composer
-COPY --from=vendor /app/vendor ./vendor
+# Copy vendor and source code
+COPY --from=build /app /var/www/html
 
-# Copy file aplikasi
-COPY . .
+# Copy environment (can override via CI/CD variables)
+COPY --from=build /app/.env .env
 
-# Ubah port listen PHP-FPM dari 9000 ke 8080
-RUN sed -i 's|listen = 9000|listen = 8080|' /usr/local/etc/php-fpm.d/www.conf
-
-# Set permission untuk storage & bootstrap
+# Set correct permissions
 RUN chown -R www-data:www-data storage bootstrap/cache && \
     chmod -R 775 storage bootstrap/cache
 
-# Expose port PHP-FPM
-EXPOSE 9000
+# Expose the port Laravel will run on
+EXPOSE 8080
 
-# Jalankan PHP-FPM
-CMD ["php-fpm"]
+# Run Laravel built-in web server
+CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
