@@ -19,7 +19,7 @@ FROM php:8.2-fpm
 # Install ekstensi PHP yang dibutuhkan Laravel
 RUN apt-get update && apt-get install -y \
     zip unzip git libpng-dev libonig-dev libxml2-dev libzip-dev curl && \
-    docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip && \
+    docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd zip && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
@@ -36,7 +36,7 @@ RUN chown -R www-data:www-data storage bootstrap/cache && \
     chmod -R 775 storage bootstrap/cache
 
 # Expose port PHP-FPM
-EXPOSE 8080
+EXPOSE 9000
 
 # Jalankan PHP-FPM
 CMD ["php-fpm"]
