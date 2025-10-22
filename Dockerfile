@@ -5,11 +5,12 @@ FROM composer:2.7 AS vendor
 
 WORKDIR /app
 
+# Install dependency Laravel
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
 # Copy semua file
 COPY . .
-
-# Install dependency Laravel
-RUN composer install --no-dev --optimize-autoloader --no-interaction
 
 # ----------------------------------------------------
 # Stage 2: Setup Laravel App di PHP-FPM
@@ -25,18 +26,18 @@ RUN apt-get update && apt-get install -y \
 # Set working directory
 WORKDIR /var/www/html
 
-# Copy file aplikasi
-COPY . .
-
 # Copy vendor dari stage composer
 COPY --from=vendor /app/vendor ./vendor
 
 # Set permission untuk storage & bootstrap
-RUN chown -R www-data:www-data storage bootstrap/cache && \
-    chmod -R 775 storage bootstrap/cache
+COPY --chown=www-data:www-data . .
+RUN chmod -R 775 storage bootstrap/cache
+
+# Ubah PHP-FPM listen port ke 8080
+RUN sed -i 's/listen = .*/listen = 0.0.0.0:8080/' /usr/local/etc/php-fpm.d/www.conf
 
 # Expose port PHP-FPM
-EXPOSE 9000
+EXPOSE 8080
 
 # Jalankan PHP-FPM
 CMD ["php-fpm"]
