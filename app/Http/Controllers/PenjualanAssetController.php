@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\PenjualanAsset;
+<<<<<<< HEAD
 use App\Models\Inventaris;
 use App\Models\Karyawan;
 use Illuminate\Http\Response;
@@ -47,6 +48,21 @@ class PenjualanAssetController extends Controller
         return response()->json([
             "message" => "Data penjualan berhasil ditambahkan.",
             'total' => $penjualan_asset->count(),
+=======
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
+use App\Constants\ResponseMessage;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
+class PenjualanAssetController extends Controller
+{
+    public function index()
+    {
+        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])->get();
+
+        return response()->json([
+            "message" => ResponseMessage::PENJUALAN_LIST_SUCCESS,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
             "data" => $penjualan_asset
         ], Response::HTTP_OK);
     }
@@ -66,11 +82,12 @@ class PenjualanAssetController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
-                "message" => "Gagal menambahkan data penjualan asset",
+                "message" => ResponseMessage::PENJUALAN_VALIDATION_FAILED,
                 "errors" => $validator->errors()
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+<<<<<<< HEAD
         $validated = $validator->validated();
         $inventaris = Inventaris::find($validated['id_inventaris']);
 
@@ -133,10 +150,19 @@ class PenjualanAssetController extends Controller
                 "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ], Response::HTTP_CREATED);
 
+=======
+        try {
+            $penjualan_asset = PenjualanAsset::create($validator->validated());
+
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_CREATE_SUCCESS,
+                "data" => $penjualan_asset->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])
+            ], Response::HTTP_CREATED);
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
-                "message" => "Terjadi kesalahan saat menyimpan data penjualan asset",
+                "message" => ResponseMessage::PENJUALAN_CREATE_FAILED,
                 "error" => $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -155,11 +181,16 @@ class PenjualanAssetController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
+<<<<<<< HEAD
                 "message" => "Validasi gagal mengubah data penjualan asset",
+=======
+                "message" => ResponseMessage::PENJUALAN_VALIDATION_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 "errors" => $validator->errors()
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+<<<<<<< HEAD
         DB::beginTransaction();
         try {
             $penjualan = PenjualanAsset::findOrFail($id);
@@ -205,11 +236,24 @@ class PenjualanAssetController extends Controller
             DB::rollBack();
             return response()->json([
                 "message" => "Data tidak ditemukan"
+=======
+        try {
+            $penjualan_asset = PenjualanAsset::findOrFail($id);
+            $penjualan_asset->update($validator->validated());
+
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_UPDATE_SUCCESS,
+                "data" => $penjualan_asset->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])
+            ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_NOT_FOUND
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
             ], Response::HTTP_NOT_FOUND);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
-                "message" => "Terjadi kesalahan saat mengubah data penjualan asset",
+                "message" => ResponseMessage::PENJUALAN_UPDATE_FAILED,
                 "error" => $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -217,6 +261,7 @@ class PenjualanAssetController extends Controller
 
     public function show($id)
     {
+<<<<<<< HEAD
         $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->find($id);
 
         if (!$penjualan) {
@@ -262,12 +307,51 @@ class PenjualanAssetController extends Controller
             return response()->json([
                 "message" => "Data tidak ditemukan"
             ], Response::HTTP_NOT_FOUND);
+=======
+        try {
+            $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])
+                ->findOrFail($id);
+
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_DETAIL_SUCCESS,
+                "data" => $penjualan_asset
+            ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_NOT_FOUND
+            ], Response::HTTP_NOT_FOUND);
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
-                "message" => "Terjadi kesalahan saat menghapus data penjualan asset",
+                "message" => ResponseMessage::PENJUALAN_UPDATE_FAILED,
                 "error" => $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
+<<<<<<< HEAD
+=======
+
+    public function destroy($id)
+    {
+        try {
+            $penjualan_asset = PenjualanAsset::findOrFail($id);
+            $penjualan_asset->delete();
+
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_DELETE_SUCCESS,
+                "data" => $penjualan_asset
+            ], Response::HTTP_OK);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_NOT_FOUND
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                "message" => ResponseMessage::PENJUALAN_DELETE_FAILED,
+                "error" => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
 }

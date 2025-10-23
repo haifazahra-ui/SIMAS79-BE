@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pinjamkembali;
+<<<<<<< HEAD
 use App\Models\Inventaris;
 use App\Models\Karyawan;
+=======
+use App\Constants\ResponseMessage;
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Carbon;
@@ -13,12 +17,15 @@ use Illuminate\Support\Facades\DB;
 
 class PinjamKembaliController extends Controller
 {
+<<<<<<< HEAD
     private function updateKaryawanStatus($id_karyawan)
     {
         Karyawan::updateStatusKaryawan($id_karyawan);
 
     }
 
+=======
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
     public function index()
     {
         $pinjamkembali = Pinjamkembali::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])
@@ -38,7 +45,7 @@ class PinjamKembaliController extends Controller
         });
 
         return response()->json([
-            'message' => 'Successfully fetched peminjaman data.',
+            'message' => ResponseMessage::PINJAM_LIST_SUCCESS,
             'total' => $data->count(),
             'data' => $data,
         ], Response::HTTP_OK);
@@ -56,18 +63,31 @@ class PinjamKembaliController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Validasi gagal.',
+=======
+                'message' => ResponseMessage::PINJAM_VALIDATION_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'errors' => $validator->errors(),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $validated = $validator->validated();
 
+<<<<<<< HEAD
         $inventaris = Inventaris::find($validated['id_inventaris']);
         if (!$inventaris || $inventaris->status !== 'Tersedia') {
             return response()->json([
                 'message' => 'Barang ini tidak tersedia untuk dipinjam.',
             ], Response::HTTP_BAD_REQUEST);
+=======
+        if ($validated['status'] === 'Dipinjam') {
+            $validated['tanggal_pengembalian'] = null;
+        } elseif ($validated['status'] === 'Dikembalikan') {
+            $validated['tanggal_pengembalian'] = Carbon::now()->toDateString();
+        } else {
+            $validated['tanggal_pengembalian'] = null;
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
         }
 
         $validated['status'] = 'Dipinjam';
@@ -75,6 +95,7 @@ class PinjamKembaliController extends Controller
 
         DB::beginTransaction();
         try {
+<<<<<<< HEAD
             $pinjamkembali = Pinjamkembali::create($validated);
 
             $inventaris->update(['status' => 'Dipinjam']);
@@ -82,10 +103,14 @@ class PinjamKembaliController extends Controller
             $this->updateKaryawanStatus($validated['id_karyawan']);
 
             $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
+=======
+            $pinjamkembali = Pinjamkembali::create($validated)->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
 
             DB::commit();
 
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Peminjaman berhasil dibuat.',
                 'total' => $pinjamkembali->count(),
                 'data' => [
@@ -96,12 +121,20 @@ class PinjamKembaliController extends Controller
                     'status' => $pinjamkembali->status,
                     'notes' => $pinjamkembali->notes,
                 ],
+=======
+                'message' => ResponseMessage::PINJAM_CREATE_SUCCESS,
+                'data' => $pinjamkembali,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
             ], Response::HTTP_CREATED);
 
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Gagal membuat peminjaman.',
+=======
+                'message' => ResponseMessage::PINJAM_CREATE_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'error' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -117,7 +150,11 @@ class PinjamKembaliController extends Controller
 
         if ($validator->fails()) {
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Validasi gagal.',
+=======
+                'message' => ResponseMessage::PINJAM_VALIDATION_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'errors' => $validator->errors(),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -134,6 +171,7 @@ class PinjamKembaliController extends Controller
                 $validated['tanggal_pengembalian'] = null;
             }
 
+<<<<<<< HEAD
             DB::beginTransaction();
 
             $oldStatus = $pinjamkembali->status;
@@ -161,16 +199,26 @@ class PinjamKembaliController extends Controller
             return response()->json([
                 'message' => 'Peminjaman berhasil diperbarui.',
                 'total' => $pinjamkembali->count(),
+=======
+            $pinjamkembali->update($validated);
+
+            return response()->json([
+                'message' => ResponseMessage::PINJAM_UPDATE_SUCCESS,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'data' => $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']),
             ], Response::HTTP_OK);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json([
-                'message' => 'Peminjaman tidak ditemukan.',
+                'message' => ResponseMessage::PINJAM_NOT_FOUND,
             ], Response::HTTP_NOT_FOUND);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Gagal memperbarui peminjaman.',
+=======
+                'message' => ResponseMessage::PINJAM_UPDATE_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'error' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -183,13 +231,17 @@ class PinjamKembaliController extends Controller
 
             if (!$pinjamkembali) {
                 return response()->json([
-                    'message' => 'Peminjaman tidak ditemukan.',
+                    'message' => ResponseMessage::PINJAM_NOT_FOUND,
                 ], Response::HTTP_NOT_FOUND);
             }
 
             if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaikan', 'Transaksi Belum Selesai'])) {
                 return response()->json([
+<<<<<<< HEAD
                     'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
+=======
+                    'message' => ResponseMessage::PINJAM_ITEM_STILL_BORROWED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 ], Response::HTTP_BAD_REQUEST);
             }
 
@@ -201,13 +253,21 @@ class PinjamKembaliController extends Controller
             }
 
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Data peminjaman berhasil dihapus.',
                 'total' => $pinjamkembali->count(),
+=======
+                'message' => ResponseMessage::PINJAM_DELETE_SUCCESS,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'deleted_id' => $id_peminjaman,
             ], Response::HTTP_OK);
         } catch (\Exception $e) {
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Gagal menghapus data peminjaman.',
+=======
+                'message' => ResponseMessage::PINJAM_DELETE_FAILED,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
                 'error' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -221,11 +281,12 @@ class PinjamKembaliController extends Controller
 
             if (!$pinjamkembali) {
                 return response()->json([
-                    'message' => 'Peminjaman tidak ditemukan.',
+                    'message' => ResponseMessage::PINJAM_NOT_FOUND,
                 ], Response::HTTP_NOT_FOUND);
             }
 
             return response()->json([
+<<<<<<< HEAD
                 'message' => 'Successfully fetched peminjaman detail.',
                 'total' => $pinjamkembali->count(),
                 'data' => [
@@ -237,14 +298,19 @@ class PinjamKembaliController extends Controller
                     'status' => $pinjamkembali->status,
                     'notes' => $pinjamkembali->notes,
                 ],
+=======
+                'message' => ResponseMessage::PINJAM_DETAIL_SUCCESS,
+                'data' => $pinjamkembali,
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
             ], Response::HTTP_OK);
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Failed fetching peminjaman detail.',
+                'message' => ResponseMessage::PINJAM_DETAIL_FAILED,
                 'error' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
+<<<<<<< HEAD
 
     public function search(Request $request)
     {
@@ -299,3 +365,6 @@ class PinjamKembaliController extends Controller
         ], Response::HTTP_OK);
     }
 }
+=======
+}
+>>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
