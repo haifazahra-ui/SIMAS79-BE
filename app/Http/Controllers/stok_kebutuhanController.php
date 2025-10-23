@@ -14,12 +14,12 @@ class stok_kebutuhanController extends Controller{
     $stok_kebutuhan = Stok::all();
 
     return response()->json([
-        "message" => "Data stok kebutuhan berhasil diambil",
+        "message" => "Data stok barang berhasil diambil",
         "data" => $stok_kebutuhan
     ], Response::HTTP_OK);
    }
 
-//store
+//create
    public function store(Request $request) {
     $validator = Validator::make($request->all(), [
         'nama_barang' => 'required|string|max:255',
@@ -100,13 +100,13 @@ class stok_kebutuhanController extends Controller{
 
         } catch (\Exception $e) {
             return response()->json([
-                "message" => "Terjadi kesalahan saat memenampilkan data stok kebutuhan",
+                "message" => "Terjadi kesalahan saat memenampilkan data stok barang",
                 "error" => $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }   
         
         return response()->json([
-            "message" => "Data stok kebutuhan berhasil ditampilkan",
+            "message" => "Data stok barang berhasil ditampilkan",
             "data" => $stok_kebutuhan
         ], Response::HTTP_OK);
     }
@@ -119,13 +119,13 @@ class stok_kebutuhanController extends Controller{
             $stok_kebutuhan->delete();
         } catch (\Exception $e) {
             return response()->json([
-                "message" => "Terjadi kesalahan saat menghapus data stok kebutuhan",
+                "message" => "Terjadi kesalahan saat menghapus data stok barang",
                 "error" => $e->getMessage()
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }   
         
         return response()->json([
-            "message" => "Data stok kebutuhan berhasil dihapus",
+            "message" => "Data stok barang berhasil dihapus",
             "data" => $stok_kebutuhan
         ], Response::HTTP_OK);
     }
