@@ -43,63 +43,64 @@ class KendalaBarangController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Tambah data kendala barang
-     * - hanya karyawan yang sedang meminjam barang (status Dipinjam atau Sedang Diperbaikan)
-     * - id_inventaris harus termasuk di daftar inventaris yang dipinjam oleh karyawan tersebut
-     * - setelah create: kendala.status = Open (default), dan sinkron ke peminjaman & inventaris:
-     *   peminjaman -> Sedang Diperbaikan, inventaris -> Permintaan Perbaikan
-     */
     public function store(Request $request)
-{
-    try {
-        $validated = $request->validate([
-            'id_karyawan' => 'required|exists:karyawan,id',
-            'id_inventaris' => 'required|exists:inventaris,id_inventaris',
-            'deskripsi_kendala' => 'nullable|string',
-            'tanggal_kendala' => 'nullable|date',
-        ]);
-
-        DB::beginTransaction();
-
-        // Tambah kendala default status = Open
-        $kendala = KendalaBarang::create([
-            'id_karyawan' => $validated['id_karyawan'],
-            'id_inventaris' => $validated['id_inventaris'],
-            'deskripsi_kendala' => $validated['deskripsi_kendala'] ?? null,
-            'tanggal_kendala' => $validated['tanggal_kendala'] ?? now()->toDateString(),
-            'status' => 'Open',
-        ]);
-
-        // 🔹 Tambahan logic sinkronisasi otomatis
-        $inventaris = Inventaris::find($validated['id_inventaris']);
-        if ($inventaris) {
-            $inventaris->update([
-                'status' => 'Permintaan Perbaikan',
-                'kondisi' => 'rusak'
+    {
+        try {
+            $validated = $request->validate([
+                'id_karyawan' => 'required|exists:karyawan,id',
+                'id_inventaris' => 'required|exists:inventaris,id_inventaris',
+                'deskripsi_kendala' => 'nullable|string',
+                'tanggal_kendala' => 'nullable|date',
             ]);
+
+            // ✅ Guard: hanya boleh menambah kendala jika inventaris sedang Dipinjam
+            $inventaris = Inventaris::find($validated['id_inventaris']);
+            if (!$inventaris) {
+                return response()->json(['message' => 'Inventaris tidak ditemukan.'], Response::HTTP_NOT_FOUND);
+            }
+            if ($inventaris->status !== 'Dipinjam') {
+                return response()->json(['message' => 'Kendala hanya dapat ditambahkan untuk barang yang sedang Dipinjam.'], Response::HTTP_BAD_REQUEST);
+            }
+
+            DB::beginTransaction();
+
+            // Tambah kendala default status = Open
+            $kendala = KendalaBarang::create([
+                'id_karyawan' => $validated['id_karyawan'],
+                'id_inventaris' => $validated['id_inventaris'],
+                'deskripsi_kendala' => $validated['deskripsi_kendala'] ?? null,
+                'tanggal_kendala' => $validated['tanggal_kendala'] ?? now()->toDateString(),
+                'status' => 'Open',
+            ]);
+
+            // 🔹 Tambahan logic sinkronisasi otomatis
+            if ($inventaris) {
+                $inventaris->update([
+                    'status' => 'Permintaan Perbaikan',
+                    'kondisi' => 'rusak'
+                ]);
+            }
+
+            // 🔹 Peminjaman otomatis jadi Sedang Diperbaikan
+            Pinjamkembali::where('id_karyawan', $validated['id_karyawan'])
+                ->where('id_inventaris', $validated['id_inventaris'])
+                ->where('status', 'Dipinjam')
+                ->update(['status' => 'Sedang Diperbaikan']);
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Kendala barang berhasil ditambahkan.',
+                'data' => $kendala
+            ], 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Gagal menambahkan kendala barang.',
+                'error' => $e->getMessage(),
+            ], 500);
         }
-
-        // 🔹 Peminjaman otomatis jadi Sedang Diperbaikan
-        Pinjamkembali::where('id_karyawan', $validated['id_karyawan'])
-            ->where('id_inventaris', $validated['id_inventaris'])
-            ->where('status', 'Dipinjam')
-            ->update(['status' => 'Sedang Diperbaikan']);
-
-        DB::commit();
-
-        return response()->json([
-            'message' => 'Kendala barang berhasil ditambahkan.',
-            'data' => $kendala
-        ], 201);
-    } catch (\Exception $e) {
-        DB::rollBack();
-        return response()->json([
-            'message' => 'Gagal menambahkan kendala barang.',
-            'error' => $e->getMessage(),
-        ], 500);
     }
-}
 
     /**
      * Detail

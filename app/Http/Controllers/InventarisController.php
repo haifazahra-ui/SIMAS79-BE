@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage; // ✅ TAMBAHAN untuk MinIO
+use Illuminate\Support\Str; // ✅ TAMBAHAN untuk generate nama file
+use Illuminate\Support\Facades\Log;
 
 class InventarisController extends Controller
 {
@@ -18,6 +21,16 @@ class InventarisController extends Controller
     public function index()
     {
         $data = Inventaris::with(['peminjaman', 'kendala'])->get();
+
+        // ✅ TAMBAHAN: Generate URL foto untuk setiap data
+        $data->transform(function($item) {
+            if ($item->foto) {
+                $item->foto_url = $this->getFotoUrl($item->foto);
+            } else {
+                $item->foto_url = null;
+            }
+            return $item;
+        });
 
         return response()->json([
             'message' => 'Daftar inventaris berhasil diambil.',
@@ -36,12 +49,12 @@ class InventarisController extends Controller
             'tipe' => 'required|string|max:50',
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
             'kondisi' => 'required|in:baik,rusak',
-            // terima status baru juga jika dikirim (tetapi default migration tetap berlaku)
-            'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan',
+            // ✅ include 'Sudah Diperbaiki' jika ada input status (though default tetap Tersedia)
+            'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
             'keterangan' => 'nullable|string',
-            'foto' => 'nullable|string|max:255',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -51,7 +64,30 @@ class InventarisController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $inventaris = Inventaris::create($validator->validated());
+        $data = $validator->validated();
+        
+        if ($request->hasFile('foto')) {
+            try {
+                $fotoFilename = $this->uploadFotoToMinio($request->file('foto'));
+                $data['foto'] = $fotoFilename;
+            } catch (\Exception $e) {
+                return response()->json([
+                    'message' => 'Gagal mengupload foto ke MinIO.',
+                    'error' => $e->getMessage()
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+        } else {
+            $data['foto'] = null;
+        }
+
+        // pastikan default status tetap Tersedia bila tidak diberikan
+        if (!isset($data['status'])) {
+            $data['status'] = 'Tersedia';
+        }
+
+        $inventaris = Inventaris::create($data);
+
+        $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
 
         return response()->json([
             'message' => 'Inventaris berhasil ditambahkan.',
@@ -59,9 +95,6 @@ class InventarisController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    /**
-     * Menampilkan detail inventaris tertentu
-     */
     public function show($id)
     {
         $inventaris = Inventaris::with(['peminjaman', 'kendala'])->find($id);
@@ -72,131 +105,148 @@ class InventarisController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
+        $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+
         return response()->json([
             'message' => 'Detail inventaris berhasil diambil.',
             'data' => $inventaris
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Memperbarui data inventaris
-     */
     public function update(Request $request, $id)
-{
-    $inventaris = Inventaris::find($id);
+    {
+        $inventaris = Inventaris::find($id);
 
-    if (!$inventaris) {
-        return response()->json([
-            'message' => 'Inventaris tidak ditemukan.'
-        ], Response::HTTP_NOT_FOUND);
-    }
-
-    $validator = Validator::make($request->all(), [
-        'nama_barang' => 'sometimes|required|string|max:255',
-        'tipe' => 'sometimes|required|string|max:50',
-        'no_inventaris' => 'sometimes|required|string|max:50|unique:inventaris,no_inventaris,' . $id . ',id_inventaris',
-        'kondisi' => 'sometimes|required|in:baik,rusak',
-        'status' => 'sometimes|required|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan',
-        'harga' => 'sometimes|required|numeric|min:0',
-        'spesifikasi_barang' => 'nullable|string',
-        'keterangan' => 'nullable|string',
-        'foto' => 'nullable|string|max:255',
-    ]);
-
-    if ($validator->fails()) {
-        return response()->json([
-            'message' => 'Gagal memperbarui inventaris.',
-            'errors' => $validator->errors()
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
-    }
-
-    $data = $validator->validated();
-
-    // VALIDASI STATUS LAMA (dipertahankan)
-    if (isset($data['status'])) {
-        $currentStatus = $inventaris->status;
-        $newStatus = $data['status'];
-
-        if ($currentStatus === 'Terjual' && $newStatus !== 'Terjual') {
-            return response()->json(['message' => 'Barang sudah terjual dan tidak dapat diubah statusnya.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        if ($currentStatus === 'Dipinjam' && !in_array($newStatus, ['Tersedia', 'Terjual'])) {
-            return response()->json(['message' => 'Barang sedang Dipinjam, hanya bisa ubah ke status Tersedia atau Terjual.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        if ($currentStatus === 'Tidak Tersedia' && $newStatus !== 'Tersedia') {
-            return response()->json(['message' => 'Barang tidak tersedia, hanya bisa diubah ke Tersedia setelah diperbaiki.'], Response::HTTP_BAD_REQUEST);
-        }
-    } else {
-        if (in_array($inventaris->status, ['Dipinjam', 'Terjual'])) {
+        if (!$inventaris) {
             return response()->json([
-                'message' => 'Barang dengan status ' . $inventaris->status . ' tidak dapat diubah selain statusnya.'
-            ], Response::HTTP_BAD_REQUEST);
-        }
-    }
-
-    DB::beginTransaction();
-    try {
-        $oldStatus = $inventaris->status;
-        $inventaris->update($data);
-        $newStatus = $inventaris->status;
-
-        // 🔹 Logic tambahan otomatis sinkron kondisi & kendala_barang
-        if (in_array($newStatus, ['Permintaan Perbaikan', 'Dalam Perbaikan'])) {
-            $inventaris->update(['kondisi' => 'rusak']);
-        } elseif ($newStatus === 'Dipinjam') {
-            $inventaris->update(['kondisi' => 'baik']);
+                'message' => 'Inventaris tidak ditemukan.'
+            ], Response::HTTP_NOT_FOUND);
         }
 
-        if ($oldStatus !== $newStatus) {
-            if ($newStatus === 'Dalam Perbaikan') {
-                KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
-                    ->where('status', 'Open')
-                    ->update(['status' => 'In progress']);
+        $validator = Validator::make($request->all(), [
+            'nama_barang' => 'sometimes|required|string|max:255',
+            'tipe' => 'sometimes|required|string|max:50',
+            'no_inventaris' => 'sometimes|required|string|max:50|unique:inventaris,no_inventaris,' . $id . ',id_inventaris',
+            'kondisi' => 'sometimes|required|in:baik,rusak',
+            'status' => 'sometimes|required|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
+            'harga' => 'sometimes|required|numeric|min:0',
+            'spesifikasi_barang' => 'nullable|string',
+            'keterangan' => 'nullable|string',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120', // ✅ UBAH: dari string jadi image
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Gagal memperbarui inventaris.',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $data = $validator->validated();
+
+        if (isset($data['status'])) {
+            $currentStatus = $inventaris->status;
+            $newStatus = $data['status'];
+
+            if ($currentStatus === 'Terjual' && $newStatus !== 'Terjual') {
+                return response()->json(['message' => 'Barang sudah terjual dan tidak dapat diubah statusnya.'], Response::HTTP_BAD_REQUEST);
+            }
+
+            if ($currentStatus === 'Dipinjam' && !in_array($newStatus, ['Tersedia', 'Terjual'])) {
+                return response()->json(['message' => 'Barang sedang Dipinjam, hanya bisa ubah ke status Tersedia atau Terjual.'], Response::HTTP_BAD_REQUEST);
+            }
+
+            if ($currentStatus === 'Tidak Tersedia' && $newStatus !== 'Tersedia') {
+                return response()->json(['message' => 'Barang tidak tersedia, hanya bisa diubah ke Tersedia setelah diperbaiki.'], Response::HTTP_BAD_REQUEST);
+            }
+        } else {
+            if (in_array($inventaris->status, ['Dipinjam', 'Terjual'])) {
+                return response()->json([
+                    'message' => 'Barang dengan status ' . $inventaris->status . ' tidak dapat diubah selain statusnya.'
+                ], Response::HTTP_BAD_REQUEST);
+            }
+        }
+
+        DB::beginTransaction();
+        try {
+            $oldStatus = $inventaris->status;
+            
+            if ($request->hasFile('foto')) {
+
+                if ($inventaris->foto) {
+                    $this->deleteFotoFromMinio($inventaris->foto);
+                }
+                
+                $fotoFilename = $this->uploadFotoToMinio($request->file('foto'));
+                $data['foto'] = $fotoFilename;
+            }
+            
+            $inventaris->update($data);
+            $newStatus = $inventaris->status;
+
+            if (in_array($newStatus, ['Permintaan Perbaikan', 'Dalam Perbaikan'])) {
+                $inventaris->update(['kondisi' => 'rusak']);
             } elseif ($newStatus === 'Dipinjam') {
-                KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
-                    ->whereIn('status', ['Open', 'In progress'])
-                    ->update(['status' => 'Closed']);
+                $inventaris->update(['kondisi' => 'baik']);
             }
-        }
 
-        // 🔹 Logic lama sinkronisasi ke tabel PinjamKembali (dipertahankan)
-        if ($oldStatus !== $newStatus && $newStatus === 'Dalam Perbaikan') {
-            Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
-                ->whereIn('status', ['Dipinjam','Sedang Diperbaikan'])
-                ->update(['status' => 'Sedang Diperbaikan']);
-        }
+            if ($oldStatus !== $newStatus) {
+                if ($newStatus === 'Dalam Perbaikan') {
+                    KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
+                        ->where('status', 'Open')
+                        ->update(['status' => 'In progress']);
+                } elseif ($newStatus === 'Dipinjam') {
+                    KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
+                        ->whereIn('status', ['Open', 'In progress'])
+                        ->update(['status' => 'Closed']);
+                } elseif ($newStatus === 'Sudah Diperbaiki') {
+                    // ketika sudah diperbaiki: tutup semua kendala terkait
+                    KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
+                        ->whereIn('status', ['Open', 'In progress'])
+                        ->update(['status' => 'Closed']);
 
-        if ($oldStatus !== $newStatus && $newStatus === 'Dipinjam') {
-            $pinjam = Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
-                ->whereIn('status', ['Sedang Diperbaikan','Dipinjam'])
-                ->orderByDesc('id_peminjaman')
-                ->first();
-
-            if ($pinjam) {
-                $pinjam->update(['status' => 'Dipinjam', 'tanggal_pengembalian' => null]);
+                    // serta kembalikan peminjaman dari Sedang Diperbaikan -> Dipinjam
+                    Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
+                        ->whereIn('status', ['Sedang Diperbaikan', 'Dipinjam'])
+                        ->orderByDesc('id_peminjaman')
+                        ->update(['status' => 'Dipinjam', 'tanggal_pengembalian' => null]);
+                }
             }
+
+            if ($oldStatus !== $newStatus && $newStatus === 'Dalam Perbaikan') {
+                Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
+                    ->whereIn('status', ['Dipinjam','Sedang Diperbaikan'])
+                    ->update(['status' => 'Sedang Diperbaikan']);
+            }
+
+            if ($oldStatus !== $newStatus && $newStatus === 'Dipinjam') {
+                $pinjam = Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
+                    ->whereIn('status', ['Sedang Diperbaikan','Dipinjam'])
+                    ->orderByDesc('id_peminjaman')
+                    ->first();
+
+                if ($pinjam) {
+                    $pinjam->update(['status' => 'Dipinjam', 'tanggal_pengembalian' => null]);
+                }
+            }
+
+            DB::commit();
+
+            $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+
+            return response()->json([
+                'message' => 'Inventaris berhasil diperbarui.',
+                'data' => $inventaris
+            ], Response::HTTP_OK);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'message' => 'Gagal memperbarui inventaris (sinkronisasi).',
+                'error' => $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        DB::commit();
-
-        return response()->json([
-            'message' => 'Inventaris berhasil diperbarui.',
-            'data' => $inventaris
-        ], Response::HTTP_OK);
-    } catch (\Exception $e) {
-        DB::rollBack();
-        return response()->json([
-            'message' => 'Gagal memperbarui inventaris (sinkronisasi).',
-            'error' => $e->getMessage(),
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }
-}
 
-    /**
-     * Menghapus data inventaris
-     */
     public function destroy($id)
     {
         $inventaris = Inventaris::find($id);
@@ -213,6 +263,15 @@ class InventarisController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
+        if ($inventaris->foto) {
+            try {
+                $this->deleteFotoFromMinio($inventaris->foto);
+            } catch (\Exception $e) {
+
+                Log::error('Gagal hapus foto dari MinIO: ' . $e->getMessage());
+            }
+        }
+
         $inventaris->delete();
 
         return response()->json([
@@ -220,9 +279,6 @@ class InventarisController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Pencarian inventaris
-     */
     public function search(Request $request)
     {
         $query = $request->get('q', '');
@@ -231,10 +287,76 @@ class InventarisController extends Controller
             ->orWhere('tipe', 'like', "%{$query}%")
             ->get();
 
+        // ✅ TAMBAHAN: Generate URL foto untuk hasil pencarian
+        $data->transform(function($item) {
+            if ($item->foto) {
+                $item->foto_url = $this->getFotoUrl($item->foto);
+            } else {
+                $item->foto_url = null;
+            }
+            return $item;
+        });
+
         return response()->json([
             'message' => 'Hasil pencarian inventaris.',
             'total' => $data->count(),
             'data' => $data
         ], Response::HTTP_OK);
+    }
+
+    /**
+     * Upload foto ke MinIO
+     * @param \Illuminate\Http\UploadedFile $file
+     * @return string filename yang disimpan
+     */
+    private function uploadFotoToMinio($file)
+    {
+
+        $extension = $file->getClientOriginalExtension();
+        $filename = 'inventaris_' . time() . '_' . Str::random(10) . '.' . $extension;
+        
+        $path = 'inventaris/' . $filename;
+        
+        Storage::disk('minio')->put(
+            $path,
+            file_get_contents($file),
+            'public'
+        );
+        
+        return $filename;
+    }
+
+    /**
+     * Hapus foto dari MinIO
+     * @param string $filename
+     */
+    private function deleteFotoFromMinio($filename)
+    {
+        if (!$filename) {
+            return;
+        }
+        
+        $path = 'inventaris/' . $filename;
+        
+        if (Storage::disk('minio')->exists($path)) {
+            Storage::disk('minio')->delete($path);
+        }
+    }
+
+    /**
+     * Generate URL lengkap foto dari MinIO
+     * @param string|null $filename
+     * @return string|null
+     */
+    private function getFotoUrl($filename)
+    {
+        if (!$filename) {
+            return null;
+        }
+
+        $endpoint = env('MINIO_ENDPOINT'); // https://minio.cloudias79.com
+        $bucket = env('MINIO_BUCKET');     // simas-production
+        
+        return "{$endpoint}/{$bucket}/inventaris/{$filename}";
     }
 }

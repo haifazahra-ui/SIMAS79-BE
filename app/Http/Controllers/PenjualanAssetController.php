@@ -31,7 +31,8 @@ class PenjualanAssetController extends Controller
             'id_inventaris' => 'required|exists:inventaris,id_inventaris',
             'tanggal_penjualan' => 'required|date',
             'harga_jual' => 'required|numeric|min:0',
-            'status' => 'required|in:Dibeli,Dicicil',
+            // ✅ renamed enum
+            'status' => 'required|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
             'metode_pembayaran' => 'required|in:Transfer,Cash',
             'keterangan' => 'nullable|string',
         ]);
@@ -69,7 +70,7 @@ class PenjualanAssetController extends Controller
             $penjualan = PenjualanAsset::create($validated);
 
             // 🔹 Sinkronisasi status inventaris
-            if ($validated['status'] === 'Dicicil') {
+            if ($validated['status'] === 'Transaksi Belum Selesai') {
                 $inventaris->update(['status' => 'Belum Lunas']);
             } elseif ($validated['status'] === 'Dibeli') {
                 $inventaris->update(['status' => 'Terjual']);
@@ -91,13 +92,13 @@ class PenjualanAssetController extends Controller
         }
     }
 
-    // 🔹 Update data penjualan (misal Dicicil → Dibeli, atau Dicicil → Dibatalkan)
+    // 🔹 Update data penjualan (misal Transaksi Belum Selesai → Dibeli, atau Transaksi Belum Selesai → Dibatalkan)
     public function update(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
             'tanggal_penjualan' => 'sometimes|date',
             'harga_jual' => 'sometimes|numeric|min:0',
-            'status' => 'sometimes|in:Dibeli,Dicicil,Dibatalkan',
+            'status' => 'sometimes|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
             'metode_pembayaran' => 'sometimes|in:Transfer,Cash',
             'keterangan' => 'nullable|string',
         ]);
@@ -118,12 +119,12 @@ class PenjualanAssetController extends Controller
 
             // 🔹 Jika status berubah
             if (isset($validated['status'])) {
-                if ($validated['status'] === 'Dicicil') {
+                if ($validated['status'] === 'Transaksi Belum Selesai') {
                     $inventaris->update(['status' => 'Belum Lunas']);
                 } elseif ($validated['status'] === 'Dibeli') {
                     $inventaris->update(['status' => 'Terjual']);
                 } elseif ($validated['status'] === 'Dibatalkan') {
-                    // Jika pembelian dibatalkan (contoh dari status Dicicil)
+                    // Jika pembelian dibatalkan (contoh dari status Transaksi Belum Selesai)
                     $inventaris->update(['status' => 'Tersedia']);
                 }
             }
@@ -175,10 +176,10 @@ class PenjualanAssetController extends Controller
             $penjualan = PenjualanAsset::findOrFail($id);
             $inventaris = Inventaris::find($penjualan->id_inventaris);
 
-            // 🔹 Cegah penghapusan jika status masih Dicicil
-            if ($penjualan->status === 'Dicicil') {
+            // 🔹 Cegah penghapusan jika status masih Transaksi Belum Selesai
+            if ($penjualan->status === 'Transaksi Belum Selesai') {
                 return response()->json([
-                    "message" => "Data penjualan dengan status 'Dicicil' tidak dapat dihapus karena masih dalam proses cicilan."
+                    "message" => "Data penjualan dengan status 'Transaksi Belum Selesai' tidak dapat dihapus karena masih dalam proses cicilan."
                 ], Response::HTTP_BAD_REQUEST);
             }
 
