@@ -16,7 +16,7 @@ return new class extends Migration
             $table->date('tanggal_peminjaman')->default(DB::raw('CURRENT_DATE'));
             $table->date('tanggal_pengembalian')->nullable();
             $table->text('notes')->nullable();
-            $table->enum('status', ['Tersedia', 'Dipinjam', 'Dikembalikan'])->default('Tersedia');
+            $table->enum('status', ['Dipinjam', 'Dikembalikan', 'Sedang Diperbaikan'])->default('Dipinjam');
             $table->timestamps();
 
             $table->foreign('id_karyawan')

@@ -22,19 +22,18 @@ class stok_kebutuhanController extends Controller{
 //store
    public function store(Request $request) {
     $validator = Validator::make($request->all(), [
-        'nama_kebutuhan' => 'required|string|max:255',
+        'nama_barang' => 'required|string|max:255',
         'kuantitas' => 'required|integer',
         'kategori' => 'required|string|max:100',
-        'budget' => 'required|numeric',
-        'cost' => 'required|numeric',
-        'transaction_date' => 'required|date',
-        'paid_by' => 'required|string|max:100',
+        'harga' => 'required|numeric',
+        'tanggal_transaksi' => 'required|date',
+        'dibayar_oleh' => 'required|string|max:100',
         'notes' => 'nullable|string',
     ]);
 
     if ($validator->fails()) {
         return response()->json([
-            "message" => "Gagal menambahkan data stok kebutuhan",
+            "message" => "Gagal menambahkan data stok barang",
             "errors" => $validator->errors()
         ], Response::HTTP_NOT_ACCEPTABLE);
     }
@@ -45,13 +44,13 @@ class stok_kebutuhanController extends Controller{
         $createdstok_kebutuhan = Stok::create($validated);
     } catch (\Exception $e) {
         return response()->json([
-            "message" => "Terjadi kesalahan saat menyimpan data stok kebutuhan",
+            "message" => "Terjadi kesalahan saat menyimpan data stok barang",
             "error" => $e->getMessage()
         ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }   
     
     return response()->json([
-        "message" => "Data stok kebutuhan berhasil ditambahkan",
+        "message" => "Data stok barang berhasil ditambahkan",
         "data" => $createdstok_kebutuhan
     ], Response::HTTP_CREATED);
 }
@@ -59,19 +58,18 @@ class stok_kebutuhanController extends Controller{
 //update
     public function update(Request $request, $id) {
         $validator = Validator::make($request->all(), [
-        'nama_kebutuhan' => 'string|max:255',
+        'nama_barang' => 'string|max:255',
         'kuantitas' => 'integer',
         'kategori' => 'string|max:100',
-        'budget' => 'numeric',
-        'cost' => 'numeric',
-        'transaction_date' => 'date',
-        'paid_by' => 'string|max:100',
+        'harga' => 'numeric',
+        'tanggal_transaksi' => 'date',
+        'dibayar_oleh' => 'string|max:100',
         'notes' => 'string', 
     ]);
 
     if ($validator->fails()) {
         return response()->json([
-            "message" => "Gagal mengubah data stok kebutuhan",
+            "message" => "Gagal mengubah data stok barang",
             "errors" => $validator->errors()
         ], Response::HTTP_NOT_ACCEPTABLE);
     }
@@ -83,13 +81,13 @@ class stok_kebutuhanController extends Controller{
         $stok_kebutuhan->update($validated);
     } catch (\Exception $e) {
         return response()->json([
-            "message" => "Terjadi kesalahan saat mengubah data stok kebutuhan",
+            "message" => "Terjadi kesalahan saat mengubah data stok barang",
             "error" => $e->getMessage()
         ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }   
     
     return response()->json([
-        "message" => "Data stok kebutuhan berhasil diubah",
+        "message" => "Data stok barang berhasil diubah",
         "data" => $stok_kebutuhan
     ], Response::HTTP_CREATED);
     }

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('no_inventaris', 50)->unique();
             $table->enum('kondisi', ['baik', 'rusak']);
             // UPDATED: enum status sesuai koreksi
-            $table->enum('status', ['Tersedia', 'Dipinjam', 'Terjual', 'Tidak tersedia'])->default('Tersedia');
+            $table->enum('status', ['Tersedia', 'Dipinjam', 'Terjual', 'Tidak Tersedia', 'Belum Lunas', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Sudah Diperbaiki'])->default('Tersedia');
             $table->decimal('harga', 15, 2);
             $table->text('spesifikasi_barang')->nullable();
             $table->text('keterangan')->nullable();
