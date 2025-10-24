@@ -8,14 +8,14 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 
 //index
-class stok_kebutuhanController extends Controller{
+class stok_barangController extends Controller{
    public function index() {
     
-    $stok_kebutuhan = Stok::all();
+    $stok_barang = Stok::all();
 
     return response()->json([
         "message" => "Data stok barang berhasil diambil",
-        "data" => $stok_kebutuhan
+        "data" => $stok_barang
     ], Response::HTTP_OK);
    }
 
@@ -58,13 +58,13 @@ class stok_kebutuhanController extends Controller{
 //update
     public function update(Request $request, $id) {
         $validator = Validator::make($request->all(), [
-        'nama_barang' => 'string|max:255',
-        'kuantitas' => 'integer',
-        'kategori' => 'string|max:100',
-        'harga' => 'numeric',
-        'tanggal_transaksi' => 'date',
-        'dibayar_oleh' => 'string|max:100',
-        'notes' => 'string', 
+        'nama_barang' => 'required|string|max:255',
+        'kuantitas' => 'required|integer',
+        'kategori' => 'required|string|max:100',
+        'harga' => 'required|numeric',
+        'tanggal_transaksi' => 'required|date',
+        'dibayar_oleh' => 'required|string|max:100',
+        'notes' => 'nullable|string',
     ]);
 
     if ($validator->fails()) {
@@ -77,8 +77,8 @@ class stok_kebutuhanController extends Controller{
     $validated = $validator->validated();
 
     try {
-        $stok_kebutuhan = Stok::findOrFail($id);
-        $stok_kebutuhan->update($validated);
+        $stok_barang = Stok::findOrFail($id);
+        $stok_barang->update($validated);
     } catch (\Exception $e) {
         return response()->json([
             "message" => "Terjadi kesalahan saat mengubah data stok barang",
@@ -88,7 +88,7 @@ class stok_kebutuhanController extends Controller{
     
     return response()->json([
         "message" => "Data stok barang berhasil diubah",
-        "data" => $stok_kebutuhan
+        "data" => $stok_barang
     ], Response::HTTP_CREATED);
     }
 
@@ -96,7 +96,7 @@ class stok_kebutuhanController extends Controller{
 //show
     public function show($id) {
         try {
-            $stok_kebutuhan = Stok::findOrFail($id);
+            $stok_barang = Stok::findOrFail($id);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -107,7 +107,7 @@ class stok_kebutuhanController extends Controller{
         
         return response()->json([
             "message" => "Data stok barang berhasil ditampilkan",
-            "data" => $stok_kebutuhan
+            "data" => $stok_barang
         ], Response::HTTP_OK);
     }
 
@@ -115,8 +115,8 @@ class stok_kebutuhanController extends Controller{
 //delete
     public function destroy($id) {
         try {
-            $stok_kebutuhan = Stok::findOrFail($id);
-            $stok_kebutuhan->delete();
+            $stok_barang = Stok::findOrFail($id);
+            $stok_barang->delete();
         } catch (\Exception $e) {
             return response()->json([
                 "message" => "Terjadi kesalahan saat menghapus data stok barang",
@@ -126,7 +126,7 @@ class stok_kebutuhanController extends Controller{
         
         return response()->json([
             "message" => "Data stok barang berhasil dihapus",
-            "data" => $stok_kebutuhan
+            "data" => $stok_barang
         ], Response::HTTP_OK);
     }
 }
