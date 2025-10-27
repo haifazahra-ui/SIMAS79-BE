@@ -48,7 +48,7 @@ class InventarisController extends Controller
             'nama_barang' => 'required|string|max:255',
             'tipe' => 'required|string|max:50',
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
-            'kondisi' => 'required|in:baik,rusak',
+            'kondisi' => 'required|in:Baik,Rusak',
             // ✅ include 'Sudah Diperbaiki' jika ada input status (though default tetap Tersedia)
             'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'required|numeric|min:0',
@@ -127,7 +127,7 @@ class InventarisController extends Controller
             'nama_barang' => 'sometimes|required|string|max:255',
             'tipe' => 'sometimes|required|string|max:50',
             'no_inventaris' => 'sometimes|required|string|max:50|unique:inventaris,no_inventaris,' . $id . ',id_inventaris',
-            'kondisi' => 'sometimes|required|in:baik,rusak',
+            'kondisi' => 'sometimes|required|in:Baik,Rusak',
             'status' => 'sometimes|required|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'sometimes|required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
@@ -185,9 +185,9 @@ class InventarisController extends Controller
             $newStatus = $inventaris->status;
 
             if (in_array($newStatus, ['Permintaan Perbaikan', 'Dalam Perbaikan'])) {
-                $inventaris->update(['kondisi' => 'rusak']);
+                $inventaris->update(['kondisi' => 'Rusak']);
             } elseif ($newStatus === 'Dipinjam') {
-                $inventaris->update(['kondisi' => 'baik']);
+                $inventaris->update(['kondisi' => 'Baik']);
             }
 
             if ($oldStatus !== $newStatus) {
@@ -248,36 +248,44 @@ class InventarisController extends Controller
     }
 
     public function destroy($id)
-    {
-        $inventaris = Inventaris::find($id);
+{
+    $inventaris = Inventaris::find($id);
 
-        if (!$inventaris) {
-            return response()->json([
-                'message' => 'Inventaris tidak ditemukan.'
-            ], Response::HTTP_NOT_FOUND);
-        }
-
-        if (in_array($inventaris->status, ['Dipinjam', 'Terjual'])) {
-            return response()->json([
-                'message' => 'Barang dengan status ' . $inventaris->status . ' tidak dapat dihapus.'
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        if ($inventaris->foto) {
-            try {
-                $this->deleteFotoFromMinio($inventaris->foto);
-            } catch (\Exception $e) {
-
-                Log::error('Gagal hapus foto dari MinIO: ' . $e->getMessage());
-            }
-        }
-
-        $inventaris->delete();
-
+    if (!$inventaris) {
         return response()->json([
-            'message' => 'Inventaris berhasil dihapus.'
-        ], Response::HTTP_OK);
+            'message' => 'Inventaris tidak ditemukan.'
+        ], Response::HTTP_NOT_FOUND);
     }
+
+    // ✅ Tambahan validasi: status tertentu tidak boleh dihapus
+    if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
+        return response()->json([
+            'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
+        ], Response::HTTP_BAD_REQUEST);
+    }
+
+    // Tetap pertahankan pengecekan untuk status Terjual
+    if ($inventaris->status === 'Terjual') {
+        return response()->json([
+            'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
+        ], Response::HTTP_BAD_REQUEST);
+    }
+
+    if ($inventaris->foto) {
+        try {
+            $this->deleteFotoFromMinio($inventaris->foto);
+        } catch (\Exception $e) {
+            Log::error('Gagal hapus foto dari MinIO: ' . $e->getMessage());
+        }
+    }
+
+    $inventaris->delete();
+
+    return response()->json([
+        'message' => 'Inventaris berhasil dihapus.'
+    ], Response::HTTP_OK);
+}
+
 
     public function search(Request $request)
     {

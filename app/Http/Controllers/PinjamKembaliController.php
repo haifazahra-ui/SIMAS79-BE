@@ -177,35 +177,37 @@ class PinjamKembaliController extends Controller
      * Hapus data peminjaman (tetap tidak boleh hapus bila masih Dipinjam)
      */
     public function destroy($id_peminjaman)
-    {
-        try {
-            $pinjamkembali = Pinjamkembali::find($id_peminjaman);
+{
+    try {
+        $pinjamkembali = Pinjamkembali::find($id_peminjaman);
 
-            if (!$pinjamkembali) {
-                return response()->json([
-                    'message' => 'Peminjaman tidak ditemukan.',
-                ], Response::HTTP_NOT_FOUND);
-            }
-
-            if ($pinjamkembali->status === 'Dipinjam' || $pinjamkembali->status === 'Sedang Diperbaikan') {
-                return response()->json([
-                    'message' => 'Cannot delete data while item is still borrowed or under repair (status: ' . $pinjamkembali->status . ').',
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            $pinjamkembali->delete();
-
+        if (!$pinjamkembali) {
             return response()->json([
-                'message' => 'Successfully deleted peminjaman.',
-                'deleted_id' => $id_peminjaman,
-            ], Response::HTTP_OK);
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed deleting peminjaman.',
-                'error' => $e->getMessage(),
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                'message' => 'Peminjaman tidak ditemukan.',
+            ], Response::HTTP_NOT_FOUND);
         }
+
+        // ✅ Tambahan validasi baru
+        if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
+            return response()->json([
+                'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $pinjamkembali->delete();
+
+        return response()->json([
+            'message' => 'Data peminjaman berhasil dihapus.',
+            'deleted_id' => $id_peminjaman,
+        ], Response::HTTP_OK);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Gagal menghapus data peminjaman.',
+            'error' => $e->getMessage(),
+        ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }
+}
+
 
     /**
      * Detail (show)

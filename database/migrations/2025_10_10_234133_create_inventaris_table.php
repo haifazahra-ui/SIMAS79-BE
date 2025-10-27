@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('nama_barang', 255);
             $table->string('tipe', 50);
             $table->string('no_inventaris', 50)->unique();
-            $table->enum('kondisi', ['baik', 'rusak']);
+            $table->enum('kondisi', ['Baik', 'Rusak']);
             // UPDATED: enum status sesuai koreksi
             $table->enum('status', ['Tersedia', 'Dipinjam', 'Terjual', 'Tidak Tersedia', 'Belum Lunas', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Sudah Diperbaiki'])->default('Tersedia');
             $table->decimal('harga', 15, 2);
