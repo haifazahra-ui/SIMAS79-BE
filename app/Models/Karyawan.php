@@ -18,5 +18,6 @@ class Karyawan extends Model
     protected $fillable = [
         'nip',
         'nama',
+        'status',
     ];
 }

@@ -10,21 +10,12 @@ use Illuminate\Support\Facades\DB;
 
 class KaryawanController extends Controller
 {
-    /**
-     *hapus bagian ini untuk konten
-     *hapus bagian ini untuk konten
-     * hapus bagian ini untuk konten
-     * - hapus bagian ini untuk konten
-     * - hapus bagian ini untuk konten
-     * - hapus bagian ini untuk konten
-     */
     public function index(Request $request)
     {
         $perPage = (int) $request->query('per_page', 15);
-        $perPage = $perPage > 0 ? min($perPage, 100) : 15; // batas max 100
+        $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
         $q = $request->query('q');
-        
         $query = Karyawan::query();
 
         if (!empty($q)) {
@@ -57,153 +48,209 @@ class KaryawanController extends Controller
     }
 
     public function store(Request $request)
-{
-    $validator = Validator::make($request->all(), [
-        'nip' => 'required|string|max:20|unique:karyawan,nip',
-        'nama' => 'required|string|max:100|unique:karyawan,nama',
-    ], [
-        'nip.required' => 'NIP wajib diisi.',
-        'nip.unique' => 'NIP sudah terdaftar, gunakan NIP lain.',
-        'nama.required' => 'Nama wajib diisi.',
-        'nama.unique' => 'Nama karyawan sudah terdaftar.',
-    ]);
+    {
+        // ✅ Validasi dasar
+        $validator = Validator::make($request->all(), [
+            'nip' => 'required|string|max:20|unique:karyawan,nip',
+            'nama' => 'required|string|max:100|unique:karyawan,nama',
+            'status' => 'nullable|string|in:Inactive', // hanya boleh kosong atau "Inactive"
+        ], [
+            'nip.required' => 'NIP wajib diisi.',
+            'nip.unique' => 'NIP sudah terdaftar, gunakan NIP lain.',
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.unique' => 'Nama karyawan sudah terdaftar.',
+            'status.in' => 'Status hanya boleh kosong atau Inactive (tidak boleh Active).',
+        ]);
 
-    if ($validator->fails()) {
-        return response()->json([
-            'message' => 'Cannot add because the data already exists.',
-            'errors' => $validator->errors()
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => $validator->errors(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // 🚫 Jika user mencoba kirim status "Active"
+        if ($request->filled('status') && $request->input('status') === 'Active') {
+            return response()->json([
+                'message' => 'Gagal menambahkan karyawan.',
+                'errors' => ['status' => ['Status tidak boleh Active. Default adalah Inactive.']]
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            // default status Inactive
+            $data = $validator->validated();
+            $data['status'] = 'Inactive';
+
+            $karyawan = Karyawan::create($data);
+            $this->updateKaryawanStatus($karyawan->id);
+            
+            return response()->json([
+                'message' => 'Successfully created a new karyawan.',
+                'data' => $karyawan
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed creating a new karyawan.',
+                'error' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
-    try {
-        $karyawan = Karyawan::create($validator->validated());
+    public function update(Request $request, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
+            'nama' => "required|string|max:100|unique:karyawan,nama,{$id}",
+        ], [
+            'nip.required' => 'NIP wajib diisi.',
+            'nip.unique' => 'NIP sudah digunakan oleh karyawan lain.',
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.unique' => 'Nama sudah digunakan oleh karyawan lain.',
+        ]);
 
-        return response()->json([
-            'message' => 'Successfully created a new karyawan.',
-            'total' => $karyawan->count(),
-            'data' => $karyawan
-        ], Response::HTTP_OK);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed.',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Failed creating a new karyawan.',
-            'error' => $e->getMessage()
-        ], Response::HTTP_NOT_ACCEPTABLE);
+        try {
+            $karyawan = Karyawan::findOrFail($id);
+
+            // 🚫 Tidak boleh ubah data jika sedang meminjam
+            $sedangMeminjam = DB::table('peminjaman_pengembalian')
+                ->where('id_karyawan', $karyawan->id)
+                ->where('status', 'Dipinjam')
+                ->exists();
+
+            if ($sedangMeminjam) {
+                return response()->json([
+                    'message' => 'Karyawan ini sedang meminjam barang, tidak dapat mengubah nama atau NIP.'
+                ], Response::HTTP_FORBIDDEN);
+            }
+
+            $karyawan->update($validator->validated());
+            $this->updateKaryawanStatus($karyawan->id);
+
+            return response()->json([
+                'message' => 'Successfully updated karyawan.',
+                'data' => $karyawan
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to update karyawan.',
+                'error' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
-}
 
-public function update(Request $request, $id)
-{
-    $validator = Validator::make($request->all(), [
-        'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
-        'nama' => "required|string|max:100|unique:karyawan,nama,{$id}",
-    ], [
-        'nip.required' => 'NIP wajib diisi.',
-        'nip.unique' => 'NIP sudah digunakan oleh karyawan lain.',
-        'nama.required' => 'Nama wajib diisi.',
-        'nama.unique' => 'Nama sudah digunakan oleh karyawan lain.',
-    ]);
+    public function destroy($id)
+    {
+        try {
+            $karyawan = Karyawan::findOrFail($id);
 
-    if ($validator->fails()) {
-        return response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors()
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            // 1️⃣ Cek apakah karyawan sedang meminjam atau dalam perbaikan
+            $adaPinjamAtauPerbaikan = DB::table('peminjaman_pengembalian')
+                ->where('id_karyawan', $karyawan->id)
+                ->whereIn('status', ['Dipinjam', 'Sedang Diperbaiki'])
+                ->exists();
+
+            // 2️⃣ Cek apakah karyawan punya transaksi penjualan yang belum selesai
+            $adaPenjualanAktif = DB::table('penjualan_asset')
+                ->where('id_karyawan', $karyawan->id)
+                ->whereIn('status', ['Transaksi Belum Selesai'])
+                ->exists();
+
+            // 3️⃣ Cek apakah karyawan punya kendala yang masih aktif
+            $adaKendalaAktif = DB::table('kendala_barang')
+                ->where('id_karyawan', $karyawan->id)
+                ->whereIn('status', ['Open', 'In progress'])
+                ->exists();
+
+            // 🚫 Jika ada salah satu kondisi aktif, larang penghapusan
+            if ($adaPinjamAtauPerbaikan || $adaPenjualanAktif || $adaKendalaAktif) {
+                return response()->json([
+                    'message' => 'Karyawan ini sedang terlibat dalam aktivitas (peminjaman, penjualan, atau kendala aktif), sehingga tidak dapat dihapus.'
+                ], Response::HTTP_FORBIDDEN);
+            }
+
+            // ✅ Jika aman, hapus data
+            $karyawan->delete();
+
+            return response()->json([
+                'message' => 'Karyawan berhasil dihapus.'
+            ], Response::HTTP_OK);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'message' => 'Karyawan tidak ditemukan.'
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal menghapus karyawan.',
+                'error' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
     }
 
-    try {
-        $karyawan = Karyawan::findOrFail($id);
+    public function show($id)
+    {
+        try {
+            $karyawan = Karyawan::findOrFail($id);
 
-        $sedangMeminjam = DB::table('peminjaman_pengembalian')
-            ->where('id_karyawan', $karyawan->id)
+            $peminjaman = DB::table('peminjaman_pengembalian')
+                ->where('id_karyawan', $karyawan->id)
+                ->select('id_peminjaman', 'nama_barang', 'tanggal_peminjaman', 'tanggal_pengembalian', 'status')
+                ->get();
+
+            $this->updateKaryawanStatus($karyawan->id);
+            $karyawan->refresh();
+            
+            return response()->json([
+                'message' => 'Successfully fetched karyawan detail.',
+                'data' => [
+                    'karyawan' => $karyawan,
+                    'riwayat_peminjaman' => $peminjaman
+                ]
+            ], Response::HTTP_OK);
+
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'message' => 'Karyawan not found.'
+            ], Response::HTTP_NOT_FOUND);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to fetch karyawan detail.',
+                'error' => $e->getMessage()
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private function updateKaryawanStatus($karyawanId)
+    {
+        $adaPinjamAktif = DB::table('peminjaman_pengembalian')
+            ->where('id_karyawan', $karyawanId)
             ->where('status', 'Dipinjam')
             ->exists();
 
-        if ($sedangMeminjam) {
-            return response()->json([
-                'message' => 'Karyawan ini sedang meminjam barang, tidak dapat mengubah nama atau NIP.'
-            ], Response::HTTP_FORBIDDEN);
-        }
-
-        $karyawan->update($validator->validated());
-
-        return response()->json([
-            'message' => 'Successfully updated karyawan.',
-            'total' => $karyawan->count(),
-            'data' => $karyawan
-        ], Response::HTTP_OK);
-
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Failed to update karyawan.',
-            'error' => $e->getMessage()
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-
-public function destroy($id)
-{
-    try {
-        $karyawan = Karyawan::findOrFail($id);
-
-        $sedangMeminjam = DB::table('peminjaman_pengembalian')
-            ->where('id_karyawan', $karyawan->id)
-            ->where('status', 'Dipinjam')
+        $adaPenjualanAktif = DB::table('penjualan_asset')
+            ->where('id_karyawan', $karyawanId)
+            ->where('status', 'Transaksi Belum Selesai')
             ->exists();
 
-        if ($sedangMeminjam) {
-            return response()->json([
-                'message' => 'Karyawan ini sedang meminjam barang, tidak dapat dihapus.'
-            ], Response::HTTP_FORBIDDEN);
-        }
+        $adaKendalaAktif = DB::table('kendala_barang')
+            ->where('id_karyawan', $karyawanId)
+            ->whereIn('status', ['Open', 'In progress', 'Closed'])
+            ->exists();
 
-        $karyawan->delete();
+        $isActive = $adaPinjamAktif || $adaPenjualanAktif || $adaKendalaAktif;
 
-        return response()->json([
-            'message' => 'Successfully deleted karyawan.',
-        ], Response::HTTP_OK);
-
-    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-        return response()->json([
-            'message' => 'Karyawan not found.',
-        ], Response::HTTP_NOT_FOUND);
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Failed to delete karyawan.',
-            'error' => $e->getMessage(),
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        DB::table('karyawan')
+            ->where('id', $karyawanId)
+            ->update(['status' => $isActive ? 'Active' : 'Inactive']);
     }
-}
-
-public function show($id)
-{
-    try {
-        $karyawan = Karyawan::findOrFail($id);
-
-        $peminjaman = DB::table('peminjaman_pengembalian')
-            ->where('id_karyawan', $karyawan->id)
-            ->select('id_peminjaman', 'nama_barang', 'tanggal_peminjaman', 'tanggal_pengembalian', 'status')
-            ->get();
-
-        return response()->json([
-            'message' => 'Successfully fetched karyawan detail.',
-            'data' => [
-                'karyawan' => $karyawan,
-                'riwayat_peminjaman' => $peminjaman
-            ]
-        ], Response::HTTP_OK);
-
-    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-        return response()->json([
-            'message' => 'Karyawan not found.'
-        ], Response::HTTP_NOT_FOUND);
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Failed to fetch karyawan detail.',
-            'error' => $e->getMessage()
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-
-
 }

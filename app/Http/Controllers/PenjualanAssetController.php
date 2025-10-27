@@ -58,7 +58,7 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        if ($inventaris->kondisi === 'rusak') {
+        if ($inventaris->kondisi === 'Rusak') {
             return response()->json([
                 "message" => "Barang dengan kondisi rusak tidak dapat dijual"
             ], Response::HTTP_BAD_REQUEST);

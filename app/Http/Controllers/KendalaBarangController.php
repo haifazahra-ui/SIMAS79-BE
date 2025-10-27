@@ -77,7 +77,7 @@ class KendalaBarangController extends Controller
             if ($inventaris) {
                 $inventaris->update([
                     'status' => 'Permintaan Perbaikan',
-                    'kondisi' => 'rusak'
+                    'kondisi' => 'Rusak'
                 ]);
             }
 
@@ -264,20 +264,22 @@ public function destroy($id)
      * Dipakai untuk dropdown dinamis di frontend
      */
     public function availableInventaris($id_karyawan)
-    {
-        $inventaris = Pinjamkembali::where('id_karyawan', $id_karyawan)
-            ->where('status', 'Dipinjam')
-            ->with('inventaris:id_inventaris,nama_barang')
-            ->get()
-            ->pluck('inventaris')
-            ->unique('id_inventaris')
-            ->values();
+{
+    $inventaris = Pinjamkembali::where('id_karyawan', $id_karyawan)
+        ->where('status', 'Dipinjam')
+        ->with('inventaris:id_inventaris,nama_barang')
+        ->get()
+        ->pluck('inventaris')
+        ->filter() // hindari null jika ada data rusak
+        ->unique('id_inventaris')
+        ->values();
 
-        return response()->json([
-            'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
-            'data' => $inventaris,
-        ]);
-    }
+    return response()->json([
+        'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
+        'data' => $inventaris,
+    ], 200);
+}
+
 
     /**
      * Ambil daftar karyawan yang sedang meminjam (dipakai di dropdown dropdown karyawan)
@@ -296,4 +298,6 @@ public function destroy($id)
             'data' => $karyawan,
         ]);
     }
+
+    
 }

@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\TaskController;
 use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
 use App\Http\Controllers\KaryawanController;
@@ -9,11 +9,14 @@ use App\Http\Controllers\KendalaBarangController;
 use App\Http\Controllers\stok_kebutuhanController;
 use App\Http\Controllers\PenjualanAssetController;
 
-Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
-Route::apiResource('tasks', TaskController::class);
+Route::group(['middleware' => 'api','prefix' => 'auth'], function ($router) {
+    Route::post('login', [AuthController::class,'login']);
+    Route::post('register', [AuthController::class,'register']);
+    Route::post('logout', [AuthController::class,'logout']);
+    Route::post('refresh', [AuthController::class,'refresh']);
+    Route::post('me', [AuthController::class,'me']);
 
-Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
-Route::apiResource('tasks', TaskController::class);
+});
 
 // api resource inventaris
 Route::get("/inventaris", [InventarisController::class,'index']);
@@ -49,7 +52,8 @@ Route::post('/kendala-barang', [KendalaBarangController::class, 'store']);
 Route::get('/kendala-barang/{id}', [KendalaBarangController::class, 'show']);
 Route::put('/kendala-barang/{id}', [KendalaBarangController::class, 'update']);
 Route::delete('/kendala-barang/{id}', [KendalaBarangController::class, 'destroy']);
-Route::get('/kendala-barang/available-inventaris/{id_karyawan}', [KendalaBarangController::class, 'availableInventaris']);
+Route::get('/available-karyawan', [KendalaBarangController::class, 'availableKaryawan']);
+Route::get('/available-inventaris/{id_karyawan}', [KendalaBarangController::class, 'availableInventaris']);
 
 //stok barang
 
