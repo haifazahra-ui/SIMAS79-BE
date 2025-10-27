@@ -52,20 +52,11 @@ Route::delete('/kendala-barang/{id}', [KendalaBarangController::class, 'destroy'
 Route::get('/kendala-barang/available-inventaris/{id_karyawan}', [KendalaBarangController::class, 'availableInventaris']);
 
 //stok barang
-
-<<<<<<< HEAD
 Route::get("/stok_barang", [stok_kebutuhanController::class, 'index']); 
 Route::post("/stok_barang", [stok_kebutuhanController::class, 'store']);
 Route::put("/stok_barang/{id}", [stok_kebutuhanController::class, 'update']);
 Route::get("/stok_barang/{id}", [stok_kebutuhanController::class, 'show']);
 Route::delete("/stok_barang/{id}", [stok_kebutuhanController::class, 'desroy']);
-=======
-Route::get("/stok_kebutuhan", [stok_kebutuhanController::class, 'index']); 
-Route::post("/stok_kebutuhan", [stok_kebutuhanController::class, 'store']);
-Route::put("/stok_kebutuhan/{id}", [stok_kebutuhanController::class, 'update']);
-Route::get("/stok_kebutuhan/{id}", [stok_kebutuhanController::class, 'show']);
-Route::delete("/stok_kebutuhan/{id}", [stok_kebutuhanController::class, 'destroy']);
->>>>>>> 317d4ad (commit)
 
 // Add routes for PenjualanAsset
 
@@ -73,8 +64,5 @@ Route::get("/penjualan_asset", [PenjualanAssetController::class, 'index']);
 Route::post("/penjualan_asset", [PenjualanAssetController::class, 'store']);
 Route::put("/penjualan_asset/{id}", [PenjualanAssetController::class, 'update']);
 Route::get("/penjualan_asset/{id}", [PenjualanAssetController::class, 'show']);
-<<<<<<< HEAD
 Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'desroy']);
-=======
 Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'destroy']);
->>>>>>> 317d4ad (commit)
