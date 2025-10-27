@@ -6,8 +6,9 @@ use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\PinjamKembaliController;
 use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\KendalaBarangController;
-use App\Http\Controllers\stok_kebutuhanController;
+use App\Http\Controllers\stok_barangController;
 use App\Http\Controllers\PenjualanAssetController;
+use App\Http\Controllers\HistoriStokController;
 
 Route::get('/health', fn () => ['status' => 'ok', 'time' => now()]);
 Route::apiResource('tasks', TaskController::class);
@@ -52,11 +53,11 @@ Route::delete('/kendala-barang/{id}', [KendalaBarangController::class, 'destroy'
 Route::get('/kendala-barang/available-inventaris/{id_karyawan}', [KendalaBarangController::class, 'availableInventaris']);
 
 //stok barang
-Route::get("/stok_barang", [stok_kebutuhanController::class, 'index']); 
-Route::post("/stok_barang", [stok_kebutuhanController::class, 'store']);
-Route::put("/stok_barang/{id}", [stok_kebutuhanController::class, 'update']);
-Route::get("/stok_barang/{id}", [stok_kebutuhanController::class, 'show']);
-Route::delete("/stok_barang/{id}", [stok_kebutuhanController::class, 'desroy']);
+Route::get("/stok_barang", [stok_barangController::class, 'index']); 
+Route::post("/stok_barang", [stok_barangController::class, 'store']);
+Route::put("/stok_barang/{id}", [stok_barangController::class, 'update']);
+Route::get("/stok_barang/{id}", [stok_barangController::class, 'show']);
+Route::delete("/stok_barang/{id}", [stok_barangController::class, 'desroy']);
 
 // Add routes for PenjualanAsset
 
@@ -66,3 +67,9 @@ Route::put("/penjualan_asset/{id}", [PenjualanAssetController::class, 'update'])
 Route::get("/penjualan_asset/{id}", [PenjualanAssetController::class, 'show']);
 Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'desroy']);
 Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'destroy']);
+
+//api resource histori stok
+Route::get('/histori-stok', [HistoriStokController::class, 'index']);
+Route::post('/histori-stok', [HistoriStokController::class, 'store']);
+Route::get('/histori-stok/{id}', [HistoriStokController::class, 'show']);
+Route::delete('/histori-stok/{id}', [HistoriStokController::class, 'destroy']);

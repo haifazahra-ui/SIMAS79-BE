@@ -1,34 +1,58 @@
 <?php
 
-namespace App\Models;
+namespace App\Http\Controllers;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\Stok; 
+use Illuminate\Http\Request;
+use App\Models\HistoriStok;
+use Illuminate\Support\Facades\Validator;
 
-class HistoriStok extends Model
+class HistoriStokController extends Controller
 {
-    use HasFactory;
-
-    protected $table = 'histori_stok';
-
-    protected $fillable = [
-        'id_barang',
-        'tipe',
-        'jumlah',
-        'tanggal_kejadian',
-        'keterangan'
-    ];
-
-    protected $casts = [
-        'tanggal_kejadian' => 'datetime',
-    ];
-
-    /**
-     * Relasi ke StokBarang
-     */
-    public function stokBarang()
+    // Ambil semua histori stok
+    public function index()
     {
-        return $this->belongsTo(Stok::class, 'id_barang', 'id_barang');
+        $data = HistoriStok::with('stokBarang')->latest()->get();
+        return response()->json($data);
+    }
+
+    // Tambah histori stok baru
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_barang' => 'required|integer|exists:stok,id_barang',
+            'tipe' => 'required|in:masuk,keluar',
+            'jumlah' => 'required|numeric|min:1',
+            'tanggal_kejadian' => 'required|date',
+            'keterangan' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['error' => $validator->errors()], 422);
+        }
+
+        $data = HistoriStok::create($validator->validated());
+        return response()->json(['message' => 'Histori stok berhasil ditambahkan', 'data' => $data], 201);
+    }
+
+    // Detail histori stok
+    public function show($id)
+    {
+        $data = HistoriStok::with('stokBarang')->find($id);
+        if (!$data) {
+            return response()->json(['message' => 'Data tidak ditemukan'], 404);
+        }
+        return response()->json($data);
+    }
+
+    // Hapus histori stok
+    public function destroy($id)
+    {
+        $data = HistoriStok::find($id);
+        if (!$data) {
+            return response()->json(['message' => 'Data tidak ditemukan'], 404);
+        }
+
+        $data->delete();
+        return response()->json(['message' => 'Data berhasil dihapus']);
     }
 }
