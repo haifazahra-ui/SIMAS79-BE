@@ -15,8 +15,10 @@ return new class extends Migration
             $table->id(); 
             $table->string('nip', 20)->unique();
             $table->string('nama', 100);
+            $table->enum('status', ['Active', 'Inactive'])->default('Inactive');
             $table->timestamps();
-        });
+});
+
     }
 
     /**
