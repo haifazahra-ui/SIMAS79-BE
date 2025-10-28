@@ -49,11 +49,10 @@ class KaryawanController extends Controller
 
     public function store(Request $request)
     {
-        // ✅ Validasi dasar
         $validator = Validator::make($request->all(), [
             'nip' => 'required|string|max:20|unique:karyawan,nip',
             'nama' => 'required|string|max:100|unique:karyawan,nama',
-            'status' => 'nullable|string|in:Inactive', // hanya boleh kosong atau "Inactive"
+            'status' => 'nullable|string|in:Inactive',
         ], [
             'nip.required' => 'NIP wajib diisi.',
             'nip.unique' => 'NIP sudah terdaftar, gunakan NIP lain.',
@@ -69,7 +68,6 @@ class KaryawanController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        // 🚫 Jika user mencoba kirim status "Active"
         if ($request->filled('status') && $request->input('status') === 'Active') {
             return response()->json([
                 'message' => 'Gagal menambahkan karyawan.',
@@ -78,7 +76,6 @@ class KaryawanController extends Controller
         }
 
         try {
-            // default status Inactive
             $data = $validator->validated();
             $data['status'] = 'Inactive';
 
@@ -120,7 +117,6 @@ class KaryawanController extends Controller
         try {
             $karyawan = Karyawan::findOrFail($id);
 
-            // 🚫 Tidak boleh ubah data jika sedang meminjam
             $sedangMeminjam = DB::table('peminjaman_pengembalian')
                 ->where('id_karyawan', $karyawan->id)
                 ->where('status', 'Dipinjam')
@@ -153,32 +149,27 @@ class KaryawanController extends Controller
         try {
             $karyawan = Karyawan::findOrFail($id);
 
-            // 1️⃣ Cek apakah karyawan sedang meminjam atau dalam perbaikan
             $adaPinjamAtauPerbaikan = DB::table('peminjaman_pengembalian')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Dipinjam', 'Sedang Diperbaiki'])
                 ->exists();
 
-            // 2️⃣ Cek apakah karyawan punya transaksi penjualan yang belum selesai
             $adaPenjualanAktif = DB::table('penjualan_asset')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Transaksi Belum Selesai'])
                 ->exists();
 
-            // 3️⃣ Cek apakah karyawan punya kendala yang masih aktif
             $adaKendalaAktif = DB::table('kendala_barang')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Open', 'In progress'])
                 ->exists();
 
-            // 🚫 Jika ada salah satu kondisi aktif, larang penghapusan
             if ($adaPinjamAtauPerbaikan || $adaPenjualanAktif || $adaKendalaAktif) {
                 return response()->json([
                     'message' => 'Karyawan ini sedang terlibat dalam aktivitas (peminjaman, penjualan, atau kendala aktif), sehingga tidak dapat dihapus.'
                 ], Response::HTTP_FORBIDDEN);
             }
 
-            // ✅ Jika aman, hapus data
             $karyawan->delete();
 
             return response()->json([
@@ -232,7 +223,6 @@ class KaryawanController extends Controller
 
    public static function updateKaryawanStatus($id_karyawan)
 {
-    // Cek apakah karyawan ini masih punya aktivitas aktif di salah satu tabel
     $hasActivePinjam = \App\Models\Pinjamkembali::where('id_karyawan', $id_karyawan)
         ->whereIn('status', ['Dipinjam', 'Sedang Diperbaiki'])
         ->exists();

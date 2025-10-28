@@ -9,20 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage; // ✅ TAMBAHAN untuk MinIO
-use Illuminate\Support\Str; // ✅ TAMBAHAN untuk generate nama file
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 
 class InventarisController extends Controller
 {
-    /**
-     * Menampilkan semua data inventaris (dengan relasi terkait)
-     */
+
     public function index()
     {
         $data = Inventaris::with(['peminjaman', 'kendala'])->get();
 
-        // ✅ TAMBAHAN: Generate URL foto untuk setiap data
         $data->transform(function($item) {
             if ($item->foto) {
                 $item->foto_url = $this->getFotoUrl($item->foto);
@@ -39,9 +36,6 @@ class InventarisController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Menambahkan data inventaris baru
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -49,7 +43,6 @@ class InventarisController extends Controller
             'tipe' => 'required|string|max:50',
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
             'kondisi' => 'required|in:Baik,Rusak',
-            // ✅ include 'Sudah Diperbaiki' jika ada input status (though default tetap Tersedia)
             'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
@@ -80,7 +73,6 @@ class InventarisController extends Controller
             $data['foto'] = null;
         }
 
-        // pastikan default status tetap Tersedia bila tidak diberikan
         if (!isset($data['status'])) {
             $data['status'] = 'Tersedia';
         }
@@ -200,12 +192,10 @@ class InventarisController extends Controller
                         ->whereIn('status', ['Open', 'In progress'])
                         ->update(['status' => 'Closed']);
                 } elseif ($newStatus === 'Sudah Diperbaiki') {
-                    // ketika sudah diperbaiki: tutup semua kendala terkait
                     KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
                         ->whereIn('status', ['Open', 'In progress'])
                         ->update(['status' => 'Closed']);
 
-                    // serta kembalikan peminjaman dari Sedang Diperbaikan -> Dipinjam
                     Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
                         ->whereIn('status', ['Sedang Diperbaikan', 'Dipinjam'])
                         ->orderByDesc('id_peminjaman')
@@ -257,14 +247,12 @@ class InventarisController extends Controller
         ], Response::HTTP_NOT_FOUND);
     }
 
-    // ✅ Tambahan validasi: status tertentu tidak boleh dihapus
     if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
         return response()->json([
             'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
         ], Response::HTTP_BAD_REQUEST);
     }
 
-    // Tetap pertahankan pengecekan untuk status Terjual
     if ($inventaris->status === 'Terjual') {
         return response()->json([
             'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
@@ -295,7 +283,6 @@ class InventarisController extends Controller
             ->orWhere('tipe', 'like', "%{$query}%")
             ->get();
 
-        // ✅ TAMBAHAN: Generate URL foto untuk hasil pencarian
         $data->transform(function($item) {
             if ($item->foto) {
                 $item->foto_url = $this->getFotoUrl($item->foto);
@@ -312,11 +299,6 @@ class InventarisController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Upload foto ke MinIO
-     * @param \Illuminate\Http\UploadedFile $file
-     * @return string filename yang disimpan
-     */
     private function uploadFotoToMinio($file)
     {
 
@@ -351,19 +333,14 @@ class InventarisController extends Controller
         }
     }
 
-    /**
-     * Generate URL lengkap foto dari MinIO
-     * @param string|null $filename
-     * @return string|null
-     */
     private function getFotoUrl($filename)
     {
         if (!$filename) {
             return null;
         }
 
-        $endpoint = env('MINIO_ENDPOINT'); // https://minio.cloudias79.com
-        $bucket = env('MINIO_BUCKET');     // simas-production
+        $endpoint = env('MINIO_ENDPOINT');
+        $bucket = env('MINIO_BUCKET'); 
         
         return "{$endpoint}/{$bucket}/inventaris/{$filename}";
     }
