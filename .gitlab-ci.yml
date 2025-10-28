@@ -1,10 +1,7 @@
 variables:
-  CLIENT: "internal" ## Must be external or internal
-  PROJECT_NAME: "simas79" ## Project name
-  TYPE: "other" ## Must be java or other
-
-  # 🩵 Tambahkan baris ini:
-  KUBECTL_EXTRA_ARGS: "--insecure-skip-tls-verify=true"
+  CLIENT: "internal"
+  PROJECT_NAME: "simas79"
+  TYPE: "other"
 
 stages:
   - retrieve-config
@@ -21,3 +18,17 @@ include:
   - project: "playground/centralized_ci_cd/cicd-config"
     ref: development
     file: "/k8s/ci-deploy-k8s-update.yaml"
+
+deploy_override:
+  stage: deploy
+  script:
+    - cd $DEPLOYMENT_ROOT_PATH && git pull
+    - cd $DEPLOYMENT_PATH
+    - kubectl apply -f . --validate=false
+  when: on_success
+  tags:
+    - shell
+  only:
+    - main
+    - master
+    - development
