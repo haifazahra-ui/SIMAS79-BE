@@ -19,12 +19,13 @@ include:
     ref: development
     file: "/k8s/ci-deploy-k8s-update.yaml"
 
-deploy_override:
+deploy-k8s:
   stage: deploy
   script:
+    - echo "🔹 Starting safe Kubernetes deploy (skip TLS verify & validation)"
     - cd $DEPLOYMENT_ROOT_PATH && git pull
     - cd $DEPLOYMENT_PATH
-    - kubectl apply -f . --validate=false
+    - kubectl apply -f . --insecure-skip-tls-verify=true --validate=false
   when: on_success
   tags:
     - shell
