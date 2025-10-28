@@ -18,7 +18,7 @@ return new class extends Migration
             $table->timestamp('tanggal_penjualan')->default(DB::raw('CURRENT_TIMESTAMP'));
             $table->decimal('harga_jual', 15, 2);
             $table->enum('status', ['Dibeli', 'Transaksi Belum Selesai', 'Dibatalkan']);
-            $table->enum('metode_pembayaran', ['Transfer', 'Cash']);
+            $table->enum('metode_pembayaran', ['Transfer', 'Tunai']);
             $table->text('keterangan')->nullable();
             $table->timestamps();
 
