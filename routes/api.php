@@ -9,13 +9,18 @@ use App\Http\Controllers\KendalaBarangController;
 use App\Http\Controllers\stok_kebutuhanController;
 use App\Http\Controllers\PenjualanAssetController;
 
-Route::group(['middleware' => 'api','prefix' => 'auth'], function ($router) {
-    Route::post('login', [AuthController::class,'login']);
-    Route::post('register', [AuthController::class,'register']);
-    Route::post('logout', [AuthController::class,'logout']);
-    Route::post('refresh', [AuthController::class,'refresh']);
-    Route::post('me', [AuthController::class,'me']);
+Route::group(['prefix' => 'auth'], function () {
 
+    // 🔓 Akses publik (tidak perlu token)
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+
+    // 🔒 Butuh token JWT
+    Route::middleware('auth:api')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('refresh', [AuthController::class, 'refresh']);
+        Route::post('me', [AuthController::class, 'me']);
+    });
 });
 
 // api resource inventaris

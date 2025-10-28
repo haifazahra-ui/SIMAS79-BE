@@ -33,7 +33,7 @@ class PenjualanAssetController extends Controller
             'harga_jual' => 'required|numeric|min:0',
             // ✅ renamed enum
             'status' => 'required|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
-            'metode_pembayaran' => 'required|in:Transfer,Cash',
+            'metode_pembayaran' => 'required|in:Transfer,Tunai',
             'keterangan' => 'nullable|string',
         ]);
 
@@ -99,7 +99,7 @@ class PenjualanAssetController extends Controller
             'tanggal_penjualan' => 'sometimes|date',
             'harga_jual' => 'sometimes|numeric|min:0',
             'status' => 'sometimes|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
-            'metode_pembayaran' => 'sometimes|in:Transfer,Cash',
+            'metode_pembayaran' => 'sometimes|in:Transfer,Tunai',
             'keterangan' => 'nullable|string',
         ]);
 
