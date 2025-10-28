@@ -1,7 +1,9 @@
 # ----------------------------------------------------
 # Stage 1: Build dependencies with Composer
 # ----------------------------------------------------
-FROM docker.io/composer:2.7 AS build
+FROM composer:2.7-php8.2 AS build
+# ⬆️ Ganti dari "docker.io/composer:2.7" menjadi "composer:2.7-php8.2"
+# agar composer install berjalan di PHP 8.2 environment
 
 WORKDIR /app
 
@@ -17,7 +19,7 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 # ----------------------------------------------------
 # Stage 2: Run Laravel App (without PHP-FPM)
 # ----------------------------------------------------
-FROM docker.io/php:8.2-cli AS runner
+FROM php:8.2-cli AS runner
 
 # Install PHP extensions required by Laravel
 RUN apt-get update && apt-get install -y \
