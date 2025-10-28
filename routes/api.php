@@ -11,11 +11,9 @@ use App\Http\Controllers\PenjualanAssetController;
 
 Route::group(['prefix' => 'auth'], function () {
 
-    // 🔓 Akses publik (tidak perlu token)
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
 
-    // 🔒 Butuh token JWT
     Route::middleware('auth:api')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::post('refresh', [AuthController::class, 'refresh']);
