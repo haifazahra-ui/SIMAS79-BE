@@ -8,14 +8,14 @@ use Illuminate\Http\Response;
 
 class HistoriStokController extends Controller
 {
-    // ✅ GET - Ambil semua histori stok
+    // GET - Ambil semua histori stok
     public function index()
     {
         $data = HistoriStok::orderBy('tanggal_kejadian', 'desc')->get();
         return response()->json($data, 200);
     }
 
-    // ✅ POST - Tambahkan histori stok baru
+    // POST - Tambahkan histori stok baru
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -34,7 +34,7 @@ class HistoriStokController extends Controller
         ], 201);
     }
 
-    // ✅ GET by ID
+    // GET by ID
     public function show($id)
     {
         $histori = HistoriStok::find($id);
@@ -44,7 +44,7 @@ class HistoriStokController extends Controller
         return response()->json($histori);
     }
 
-    // ✅ DELETE histori stok
+    // DELETE histori stok
     public function destroy($id)
     {
         $histori = HistoriStok::find($id);
