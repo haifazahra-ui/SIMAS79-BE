@@ -19,9 +19,9 @@ class HistoriStokController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'id_barang' => 'required|integer',
-            'tipe' => 'required|string|max:255',
-            'jumlah' => 'required|integer',
+            'id_barang' => 'required|integer|exists:stok,id_barang',
+            'tipe' => 'required|in:Barang Masuk,Barang Keluar',
+            'jumlah' => 'required|numeric|min:1',
             'tanggal_kejadian' => 'required|date',
             'keterangan' => 'nullable|string',
         ]);
