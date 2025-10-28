@@ -1,27 +1,31 @@
 # ----------------------------------------------------
-# Stage 1: Build dependencies with Composer
+# Stage 1: Build dependencies with PHP 8.2 + Composer
 # ----------------------------------------------------
-FROM composer:2.7-php8.2 AS build
-# ⬆️ Ganti dari "docker.io/composer:2.7" menjadi "composer:2.7-php8.2"
-# agar composer install berjalan di PHP 8.2 environment
+FROM php:8.2-cli AS build
+
+# Install dependencies untuk composer
+RUN apt-get update && apt-get install -y \
+    git unzip zip curl libzip-dev && \
+    docker-php-ext-install zip && \
+    curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 WORKDIR /app
 
-# Copy dependency files
+# Copy composer files
 COPY composer.json composer.lock ./
 
-# Copy full source code
+# Copy seluruh source code
 COPY . .
 
-# Install PHP dependencies (no dev)
+# Install dependencies (tanpa dev)
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # ----------------------------------------------------
-# Stage 2: Run Laravel App (without PHP-FPM)
+# Stage 2: Laravel runtime
 # ----------------------------------------------------
 FROM php:8.2-cli AS runner
 
-# Install PHP extensions required by Laravel
+# Install PHP extensions yang dibutuhkan Laravel
 RUN apt-get update && apt-get install -y \
     libpq-dev zip unzip git libpng-dev libonig-dev libxml2-dev libzip-dev curl && \
     docker-php-ext-install pdo_mysql pdo_pgsql mbstring exif pcntl bcmath gd zip && \
@@ -29,18 +33,17 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /var/www/html
 
-# Copy vendor and source code
+# Copy hasil build dari stage pertama
 COPY --from=build /app /var/www/html
 
-# Copy environment (can override via CI/CD variables)
+# Copy environment (jika ada)
 COPY --from=build /app/.env .env
 
-# Set correct permissions
+# Set permission
 RUN chown -R www-data:www-data storage bootstrap/cache && \
     chmod -R 775 storage bootstrap/cache
 
-# Expose the port Laravel will run on
 EXPOSE 8080
 
-# Run Laravel built-in web server
+# Jalankan Laravel
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
