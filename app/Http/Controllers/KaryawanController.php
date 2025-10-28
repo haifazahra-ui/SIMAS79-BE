@@ -230,27 +230,26 @@ class KaryawanController extends Controller
         }
     }
 
-    private function updateKaryawanStatus($karyawanId)
-    {
-        $adaPinjamAktif = DB::table('peminjaman_pengembalian')
-            ->where('id_karyawan', $karyawanId)
-            ->where('status', 'Dipinjam')
-            ->exists();
+   public static function updateKaryawanStatus($id_karyawan)
+{
+    // Cek apakah karyawan ini masih punya aktivitas aktif di salah satu tabel
+    $hasActivePinjam = \App\Models\Pinjamkembali::where('id_karyawan', $id_karyawan)
+        ->whereIn('status', ['Dipinjam', 'Sedang Diperbaiki'])
+        ->exists();
 
-        $adaPenjualanAktif = DB::table('penjualan_asset')
-            ->where('id_karyawan', $karyawanId)
-            ->where('status', 'Transaksi Belum Selesai')
-            ->exists();
+    $hasActivePenjualan = \App\Models\PenjualanAsset::where('id_karyawan', $id_karyawan)
+        ->where('status', 'Transaksi Belum Selesai')
+        ->exists();
 
-        $adaKendalaAktif = DB::table('kendala_barang')
-            ->where('id_karyawan', $karyawanId)
-            ->whereIn('status', ['Open', 'In progress', 'Closed'])
-            ->exists();
+    $hasOpenKendala = \App\Models\KendalaBarang::where('id_karyawan', $id_karyawan)
+        ->whereIn('status', ['Open', 'In progress'])
+        ->exists();
 
-        $isActive = $adaPinjamAktif || $adaPenjualanAktif || $adaKendalaAktif;
+    $statusBaru = ($hasActivePinjam || $hasActivePenjualan || $hasOpenKendala)
+        ? 'Active'
+        : 'Inactive';
 
-        DB::table('karyawan')
-            ->where('id', $karyawanId)
-            ->update(['status' => $isActive ? 'Active' : 'Inactive']);
-    }
+    \App\Models\Karyawan::where('id', $id_karyawan)->update(['status' => $statusBaru]);
+}
+
 }
