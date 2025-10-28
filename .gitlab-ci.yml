@@ -22,13 +22,15 @@ include:
 deploy-k8s:
   stage: deploy
   script:
-    - echo "🔹 Starting safe Kubernetes deploy (skip TLS verify & validation)"
+    - echo "🚀 Starting safe Kubernetes deploy"
     - cd $DEPLOYMENT_ROOT_PATH && git pull
     - cd $DEPLOYMENT_PATH
     - kubectl apply -f . --insecure-skip-tls-verify=true --validate=false
   when: on_success
   tags:
     - shell
+    - docker
+    - k8s
   only:
     - main
     - master
