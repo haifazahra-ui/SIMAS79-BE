@@ -16,8 +16,7 @@ class PenjualanAssetController extends Controller
      */
     public function index()
     {
-        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
-            ->get();
+        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
         // Perbaiki status inventaris jika tidak sinkron
         foreach ($penjualan_asset as $p) {
@@ -37,14 +36,14 @@ class PenjualanAssetController extends Controller
         }
 
         // Reload ulang data setelah update status
-        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
-            ->get();
+        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
         return response()->json([
             "message" => "Data penjualan asset berhasil diambil",
             "data" => $penjualan_asset
         ], Response::HTTP_OK);
     }
+
 
     /**
      * 🔹 Tambah data penjualan asset baru
@@ -133,6 +132,7 @@ class PenjualanAssetController extends Controller
         }
     }
 
+
     /**
      * 🔹 Update data penjualan asset
      */
@@ -198,13 +198,13 @@ class PenjualanAssetController extends Controller
         }
     }
 
+
     /**
      * 🔹 Tampilkan satu data penjualan asset berdasarkan ID
      */
     public function show($id)
     {
-        $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
-            ->find($id);
+        $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->find($id);
 
         if (!$penjualan) {
             return response()->json([
@@ -217,6 +217,7 @@ class PenjualanAssetController extends Controller
             "data" => $penjualan
         ], Response::HTTP_OK);
     }
+
 
     /**
      * 🔹 Hapus data penjualan asset

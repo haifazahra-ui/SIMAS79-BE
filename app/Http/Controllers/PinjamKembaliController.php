@@ -37,9 +37,6 @@ class PinjamKembaliController extends Controller
         ], Response::HTTP_OK);
     }
 
-    /**
-     * Simpan data peminjaman baru
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -59,7 +56,6 @@ class PinjamKembaliController extends Controller
 
         $validated = $validator->validated();
 
-        // INVENTARIS harus tersedia untuk dipinjam
         $inventaris = Inventaris::find($validated['id_inventaris']);
         if (!$inventaris || $inventaris->status !== 'Tersedia') {
             return response()->json([
@@ -74,7 +70,6 @@ class PinjamKembaliController extends Controller
         try {
             $pinjamkembali = Pinjamkembali::create($validated);
 
-            // update inventaris status
             $inventaris->update(['status' => 'Dipinjam']);
 
             $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
@@ -102,10 +97,6 @@ class PinjamKembaliController extends Controller
         }
     }
 
-    /**
-     * Update data peminjaman
-     * sekarang menerima status yang baru termasuk 'Sedang Diperbaikan'
-     */
     public function update(Request $request, $id_peminjaman)
     {
         $validator = Validator::make($request->all(), [
@@ -125,12 +116,11 @@ class PinjamKembaliController extends Controller
             $pinjamkembali = Pinjamkembali::findOrFail($id_peminjaman);
             $validated = $validator->validated();
 
-            // set tanggal_pengembalian otomatis jika Dikembalikan
             if ($validated['status'] === 'Dipinjam') {
                 $validated['tanggal_pengembalian'] = null;
             } elseif ($validated['status'] === 'Dikembalikan') {
                 $validated['tanggal_pengembalian'] = Carbon::now()->toDateString();
-            } else { // Sedang Diperbaikan
+            } else {
                 $validated['tanggal_pengembalian'] = null;
             }
 
@@ -139,7 +129,6 @@ class PinjamKembaliController extends Controller
             $oldStatus = $pinjamkembali->status;
             $pinjamkembali->update($validated);
 
-            // sinkron ke inventaris berdasarkan perubahan status
             $inventaris = Inventaris::find($pinjamkembali->id_inventaris);
             if ($inventaris) {
                 if ($validated['status'] === 'Dipinjam') {
@@ -147,7 +136,6 @@ class PinjamKembaliController extends Controller
                 } elseif ($validated['status'] === 'Dikembalikan') {
                     $inventaris->update(['status' => 'Tersedia']);
                 } elseif ($validated['status'] === 'Sedang Diperbaikan') {
-                    // keep inventaris at 'Permintaan Perbaikan' or set if not already in repair flow
                     if (!in_array($inventaris->status, ['Permintaan Perbaikan','Dalam Perbaikan'])) {
                         $inventaris->update(['status' => 'Permintaan Perbaikan']);
                     }
@@ -173,9 +161,6 @@ class PinjamKembaliController extends Controller
         }
     }
 
-    /**
-     * Hapus data peminjaman (tetap tidak boleh hapus bila masih Dipinjam)
-     */
     public function destroy($id_peminjaman)
 {
     try {
@@ -186,6 +171,7 @@ class PinjamKembaliController extends Controller
                 'message' => 'Peminjaman tidak ditemukan.',
             ], Response::HTTP_NOT_FOUND);
         }
+<<<<<<< HEAD
 
         // ✅ Tambahan validasi baru
         if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
@@ -208,10 +194,30 @@ class PinjamKembaliController extends Controller
     }
 }
 
+=======
+>>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
 
-    /**
-     * Detail (show)
-     */
+        if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
+            return response()->json([
+                'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $pinjamkembali->delete();
+
+        return response()->json([
+            'message' => 'Data peminjaman berhasil dihapus.',
+            'deleted_id' => $id_peminjaman,
+        ], Response::HTTP_OK);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Gagal menghapus data peminjaman.',
+            'error' => $e->getMessage(),
+        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+    }
+}
+
+
     public function show($id_peminjaman)
     {
         try {
@@ -244,9 +250,6 @@ class PinjamKembaliController extends Controller
         }
     }
 
-    /**
-     * Search (by karyawan.nama or inventaris.nama_barang)
-     */
     public function search(Request $request)
     {
         $search = $request->input('q');

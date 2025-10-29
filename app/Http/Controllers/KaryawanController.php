@@ -69,6 +69,7 @@ class KaryawanController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+
         // 🚫 Jika user mencoba kirim status "Active"
         if ($request->filled('status') && $request->input('status') === 'Active') {
             return response()->json([

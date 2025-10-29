@@ -53,7 +53,6 @@ class KendalaBarangController extends Controller
                 'tanggal_kendala' => 'nullable|date',
             ]);
 
-            // ✅ Guard: hanya boleh menambah kendala jika inventaris sedang Dipinjam
             $inventaris = Inventaris::find($validated['id_inventaris']);
             if (!$inventaris) {
                 return response()->json(['message' => 'Inventaris tidak ditemukan.'], Response::HTTP_NOT_FOUND);
@@ -64,7 +63,6 @@ class KendalaBarangController extends Controller
 
             DB::beginTransaction();
 
-            // Tambah kendala default status = Open
             $kendala = KendalaBarang::create([
                 'id_karyawan' => $validated['id_karyawan'],
                 'id_inventaris' => $validated['id_inventaris'],
@@ -73,7 +71,6 @@ class KendalaBarangController extends Controller
                 'status' => 'Open',
             ]);
 
-            // 🔹 Tambahan logic sinkronisasi otomatis
             if ($inventaris) {
                 $inventaris->update([
                     'status' => 'Permintaan Perbaikan',
@@ -81,7 +78,6 @@ class KendalaBarangController extends Controller
                 ]);
             }
 
-            // 🔹 Peminjaman otomatis jadi Sedang Diperbaikan
             Pinjamkembali::where('id_karyawan', $validated['id_karyawan'])
                 ->where('id_inventaris', $validated['id_inventaris'])
                 ->where('status', 'Dipinjam')
@@ -102,9 +98,6 @@ class KendalaBarangController extends Controller
         }
     }
 
-    /**
-     * Detail
-     */
     public function show($id)
     {
         try {
@@ -132,13 +125,6 @@ class KendalaBarangController extends Controller
         }
     }
 
-    /**
-     * Update kendala:
-     * - jika status berubah, sinkron ke inventaris & peminjaman:
-     *   Open  -> peminjaman = Sedang Diperbaikan, inventaris = Permintaan Perbaikan
-     *   In progress -> inventaris = Dalam Perbaikan, peminjaman = Sedang Diperbaikan
-     *   Closed -> inventaris = Dipinjam (atau Tersedia jika peminjaman sudah selesai?), peminjaman = Dipinjam
-     */
     public function update(Request $request, $id)
     {
         try {
@@ -158,9 +144,8 @@ class KendalaBarangController extends Controller
             $kendala->update($validated);
             $newStatus = $kendala->status;
 
-            // sinkron berdasarkan status kendala
             $inventaris = Inventaris::find($kendala->id_inventaris);
-            // ambil peminjaman aktif terkait (karyawan & inventaris)
+
             $pinjam = Pinjamkembali::where('id_karyawan', $kendala->id_karyawan)
                 ->where('id_inventaris', $kendala->id_inventaris)
                 ->whereIn('status', ['Dipinjam','Sedang Diperbaikan'])
@@ -168,7 +153,7 @@ class KendalaBarangController extends Controller
                 ->first();
 
             if ($newStatus === 'Open') {
-                // tetap pastikan peminjaman = Sedang Diperbaikan, inventaris = Permintaan Perbaikan
+
                 if ($pinjam) {
                     $pinjam->update(['status' => 'Sedang Diperbaikan']);
                 }
@@ -176,7 +161,7 @@ class KendalaBarangController extends Controller
                     $inventaris->update(['status' => 'Permintaan Perbaikan']);
                 }
             } elseif ($newStatus === 'In progress') {
-                // inventaris -> Dalam Perbaikan, peminjaman -> Sedang Diperbaikan
+
                 if ($inventaris) {
                     $inventaris->update(['status' => 'Dalam Perbaikan']);
                 }
@@ -184,7 +169,6 @@ class KendalaBarangController extends Controller
                     $pinjam->update(['status' => 'Sedang Diperbaikan']);
                 }
             } elseif ($newStatus === 'Closed') {
-                // close: set kendala closed already; set inventaris -> Dipinjam (per spec)
                 if ($inventaris) {
                     $inventaris->update(['status' => 'Dipinjam']);
                 }
@@ -235,7 +219,6 @@ public function destroy($id)
     try {
         $kendala = KendalaBarang::findOrFail($id);
 
-        // 🔹 Tambahan: tidak bisa hapus jika status masih Open atau In progress
         if (in_array($kendala->status, ['Open', 'In progress'])) {
             return response()->json([
                 'message' => 'Kendala dengan status Open atau In progress tidak dapat dihapus karena masih dalam proses perbaikan.'
@@ -259,10 +242,6 @@ public function destroy($id)
     }
 }
 
-    /**
-     * Ambil daftar inventaris yang sedang dipinjam oleh karyawan tertentu
-     * Dipakai untuk dropdown dinamis di frontend
-     */
     public function availableInventaris($id_karyawan)
 {
     $inventaris = Pinjamkembali::where('id_karyawan', $id_karyawan)
@@ -270,6 +249,7 @@ public function destroy($id)
         ->with('inventaris:id_inventaris,nama_barang')
         ->get()
         ->pluck('inventaris')
+<<<<<<< HEAD
         ->filter() // hindari null jika ada data rusak
         ->unique('id_inventaris')
         ->values();
@@ -280,10 +260,18 @@ public function destroy($id)
     ], 200);
 }
 
+=======
+        ->filter() 
+        ->unique('id_inventaris')
+        ->values();
 
-    /**
-     * Ambil daftar karyawan yang sedang meminjam (dipakai di dropdown dropdown karyawan)
-     */
+    return response()->json([
+        'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
+        'data' => $inventaris,
+    ], 200);
+}
+>>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
+
     public function availableKaryawan()
     {
         $karyawan = Pinjamkembali::where('status', 'Dipinjam')
