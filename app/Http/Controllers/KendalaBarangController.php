@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KendalaBarang;
 use App\Models\Pinjamkembali;
 use App\Models\Inventaris;
+use App\Models\Karyawan;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -12,6 +13,11 @@ use Illuminate\Support\Facades\DB;
 
 class KendalaBarangController extends Controller
 {
+    private function updateKaryawanStatus($id_karyawan)
+    {
+    \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+    }
+
     public function index(Request $request)
     {
         $query = KendalaBarang::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
@@ -82,6 +88,9 @@ class KendalaBarangController extends Controller
                 ->where('id_inventaris', $validated['id_inventaris'])
                 ->where('status', 'Dipinjam')
                 ->update(['status' => 'Sedang Diperbaikan']);
+
+            // Update status karyawan menjadi Active
+            $this->updateKaryawanStatus($validated['id_karyawan']);
 
             DB::commit();
 
@@ -177,6 +186,11 @@ class KendalaBarangController extends Controller
                 }
             }
 
+            // Update status karyawan
+            if ($kendala->id_karyawan) {
+                $this->updateKaryawanStatus($kendala->id_karyawan);
+            }
+
             DB::commit();
 
             $kendala->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
@@ -214,63 +228,56 @@ class KendalaBarangController extends Controller
         }
     }
 
-public function destroy($id)
-{
-    try {
-        $kendala = KendalaBarang::findOrFail($id);
+    public function destroy($id)
+    {
+        try {
+            $kendala = KendalaBarang::findOrFail($id);
 
-        if (in_array($kendala->status, ['Open', 'In progress'])) {
+            if (in_array($kendala->status, ['Open', 'In progress'])) {
+                return response()->json([
+                    'message' => 'Kendala dengan status Open atau In progress tidak dapat dihapus karena masih dalam proses perbaikan.'
+                ], 403);
+            }
+
+            $id_karyawan = $kendala->id_karyawan;
+            $kendala->delete();
+
+            // Update status karyawan setelah hapus
+            if ($id_karyawan) {
+                $this->updateKaryawanStatus($id_karyawan);
+            }
+
             return response()->json([
-                'message' => 'Kendala dengan status Open atau In progress tidak dapat dihapus karena masih dalam proses perbaikan.'
-            ], 403);
+                'message' => 'Kendala barang berhasil dihapus.'
+            ], 200);
+        } catch (ModelNotFoundException $e) {
+            return response()->json([
+                'message' => 'Data kendala barang tidak ditemukan.'
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal menghapus kendala barang.',
+                'error' => $e->getMessage(),
+            ], 500);
         }
-
-        $kendala->delete();
-
-        return response()->json([
-            'message' => 'Kendala barang berhasil dihapus.'
-        ], 200);
-    } catch (ModelNotFoundException $e) {
-        return response()->json([
-            'message' => 'Data kendala barang tidak ditemukan.'
-        ], 404);
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Gagal menghapus kendala barang.',
-            'error' => $e->getMessage(),
-        ], 500);
     }
-}
 
     public function availableInventaris($id_karyawan)
-{
-    $inventaris = Pinjamkembali::where('id_karyawan', $id_karyawan)
-        ->where('status', 'Dipinjam')
-        ->with('inventaris:id_inventaris,nama_barang')
-        ->get()
-        ->pluck('inventaris')
-<<<<<<< HEAD
-        ->filter() // hindari null jika ada data rusak
-        ->unique('id_inventaris')
-        ->values();
+    {
+        $inventaris = Pinjamkembali::where('id_karyawan', $id_karyawan)
+            ->where('status', 'Dipinjam')
+            ->with('inventaris:id_inventaris,nama_barang')
+            ->get()
+            ->pluck('inventaris')
+            ->filter() 
+            ->unique('id_inventaris')
+            ->values();
 
-    return response()->json([
-        'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
-        'data' => $inventaris,
-    ], 200);
-}
-
-=======
-        ->filter() 
-        ->unique('id_inventaris')
-        ->values();
-
-    return response()->json([
-        'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
-        'data' => $inventaris,
-    ], 200);
-}
->>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
+        return response()->json([
+            'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
+            'data' => $inventaris,
+        ], 200);
+    }
 
     public function availableKaryawan()
     {
@@ -286,6 +293,4 @@ public function destroy($id)
             'data' => $karyawan,
         ]);
     }
-
-    
 }
