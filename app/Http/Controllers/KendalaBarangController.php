@@ -249,6 +249,18 @@ public function destroy($id)
         ->with('inventaris:id_inventaris,nama_barang')
         ->get()
         ->pluck('inventaris')
+<<<<<<< HEAD
+        ->filter() // hindari null jika ada data rusak
+        ->unique('id_inventaris')
+        ->values();
+
+    return response()->json([
+        'message' => 'Daftar barang yang sedang dipinjam oleh karyawan ini.',
+        'data' => $inventaris,
+    ], 200);
+}
+
+=======
         ->filter() 
         ->unique('id_inventaris')
         ->values();
@@ -258,6 +270,7 @@ public function destroy($id)
         'data' => $inventaris,
     ], 200);
 }
+>>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
 
     public function availableKaryawan()
     {

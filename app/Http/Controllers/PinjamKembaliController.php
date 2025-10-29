@@ -171,6 +171,31 @@ class PinjamKembaliController extends Controller
                 'message' => 'Peminjaman tidak ditemukan.',
             ], Response::HTTP_NOT_FOUND);
         }
+<<<<<<< HEAD
+
+        // ✅ Tambahan validasi baru
+        if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
+            return response()->json([
+                'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $pinjamkembali->delete();
+
+        return response()->json([
+            'message' => 'Data peminjaman berhasil dihapus.',
+            'deleted_id' => $id_peminjaman,
+        ], Response::HTTP_OK);
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Gagal menghapus data peminjaman.',
+            'error' => $e->getMessage(),
+        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+    }
+}
+
+=======
+>>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
 
         if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
             return response()->json([

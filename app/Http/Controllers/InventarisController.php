@@ -43,6 +43,9 @@ class InventarisController extends Controller
             'tipe' => 'required|string|max:50',
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
             'kondisi' => 'required|in:Baik,Rusak',
+
+            // ✅ include 'Sudah Diperbaiki' jika ada input status (though default tetap Tersedia)
+
             'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
@@ -247,12 +250,15 @@ class InventarisController extends Controller
         ], Response::HTTP_NOT_FOUND);
     }
 
+    // ✅ Tambahan validasi: status tertentu tidak boleh dihapus
+
     if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
         return response()->json([
             'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
         ], Response::HTTP_BAD_REQUEST);
     }
 
+    // Tetap pertahankan pengecekan untuk status Terjual
     if ($inventaris->status === 'Terjual') {
         return response()->json([
             'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
