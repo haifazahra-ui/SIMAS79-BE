@@ -65,7 +65,6 @@ Route::get("/penjualan_asset", [PenjualanAssetController::class, 'index']);
 Route::post("/penjualan_asset", [PenjualanAssetController::class, 'store']);
 Route::put("/penjualan_asset/{id}", [PenjualanAssetController::class, 'update']);
 Route::get("/penjualan_asset/{id}", [PenjualanAssetController::class, 'show']);
-Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'desroy']);
 Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'destroy']);
 
 //api resource histori stok

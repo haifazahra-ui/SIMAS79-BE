@@ -11,9 +11,32 @@ use Illuminate\Support\Facades\DB;
 
 class PenjualanAssetController extends Controller
 {
-    // 🔹 Ambil semua data penjualan asset
+    /**
+     * 🔹 Ambil semua data penjualan asset
+     */
     public function index()
     {
+        $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+            ->get();
+
+        // Perbaiki status inventaris jika tidak sinkron
+        foreach ($penjualan_asset as $p) {
+            $inventaris = $p->inventaris;
+            if (!$inventaris) continue;
+
+            $statusBaru = match ($p->status) {
+                'lunas' => 'Terjual',
+                'belum lunas' => 'Belum Lunas',
+                'dibatalkan' => 'Tersedia',
+                default => $inventaris->status,
+            };
+
+            if ($inventaris->status !== $statusBaru) {
+                $inventaris->update(['status' => $statusBaru]);
+            }
+        }
+
+        // Reload ulang data setelah update status
         $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ->get();
 
@@ -23,64 +46,82 @@ class PenjualanAssetController extends Controller
         ], Response::HTTP_OK);
     }
 
-    // 🔹 Tambah data baru penjualan
+    /**
+     * 🔹 Tambah data penjualan asset baru
+     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'id_karyawan' => 'required|exists:karyawan,id',
             'id_inventaris' => 'required|exists:inventaris,id_inventaris',
-            'tanggal_penjualan' => 'required|date',
+            'tanggal' => 'required|date',
             'harga_jual' => 'required|numeric|min:0',
-            // ✅ renamed enum
-            'status' => 'required|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
+            'jumlah_terbayar' => 'nullable|numeric|min:0',
+            'status' => 'required|in:lunas,belum lunas,dibatalkan',
             'metode_pembayaran' => 'required|in:Transfer,Tunai',
-            'keterangan' => 'nullable|string',
+            'keterangan' => 'nullable|string|max:255',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
-                "message" => "Validasi gagal menambahkan data penjualan asset",
+                "message" => "Gagal menambahkan data penjualan asset",
                 "errors" => $validator->errors()
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $validated = $validator->validated();
-
         $inventaris = Inventaris::find($validated['id_inventaris']);
+
         if (!$inventaris) {
-            return response()->json(["message" => "Data inventaris tidak ditemukan"], Response::HTTP_NOT_FOUND);
+            return response()->json([
+                "message" => "Data inventaris tidak ditemukan"
+            ], Response::HTTP_NOT_FOUND);
         }
 
-        // 🔹 Validasi status Inventaris sebelum dijual
-        if (in_array($inventaris->status, ['Dipinjam', 'Terjual', 'Belum Lunas', 'Permintaan Perbaikan', 'Dalam Perbaikan'])) {
+        // 🔸 Cegah penjualan jika status inventaris tidak valid
+        $status_tidak_bisa_dijual = [
+            'Dipinjam',
+            'Terjual',
+            'Belum Lunas',
+            'Permintaan Perbaikan',
+            'Dalam Perbaikan'
+        ];
+
+        if (in_array($inventaris->status, $status_tidak_bisa_dijual)) {
             return response()->json([
-                "message" => "Barang tidak bisa dijual dan dicicil karena statusnya saat ini: {$inventaris->status}"
+                "message" => "Barang tidak bisa dijual karena statusnya saat ini: {$inventaris->status}"
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        if ($inventaris->kondisi === 'Rusak') {
+        // 🔸 Barang rusak tidak boleh dijual
+        if (strtolower($inventaris->kondisi ?? '') === 'rusak') {
             return response()->json([
-                "message" => "Barang dengan kondisi rusak tidak dapat dijual"
+                "message" => "Barang rusak tidak dapat dijual"
             ], Response::HTTP_BAD_REQUEST);
         }
+
+        // 🔸 Hitung otomatis sisa pembayaran
+        $validated['jumlah_terbayar'] = $validated['jumlah_terbayar'] ?? 0;
+        $validated['sisa'] = max(0, $validated['harga_jual'] - $validated['jumlah_terbayar']);
 
         DB::beginTransaction();
         try {
-            // 🔹 Buat data penjualan baru
             $penjualan = PenjualanAsset::create($validated);
 
-            // 🔹 Sinkronisasi status inventaris
-            if ($validated['status'] === 'Transaksi Belum Selesai') {
-                $inventaris->update(['status' => 'Belum Lunas']);
-            } elseif ($validated['status'] === 'Dibeli') {
-                $inventaris->update(['status' => 'Terjual']);
-            }
+            // 🔸 Tentukan status inventaris baru
+            $statusMapping = [
+                'belum lunas' => 'Belum Lunas',
+                'lunas' => 'Terjual',
+                'dibatalkan' => 'Tersedia'
+            ];
+
+            $inventaris->update(['status' => $statusMapping[$validated['status']]]);
 
             DB::commit();
 
             return response()->json([
                 "message" => "Penjualan asset berhasil ditambahkan",
-                "data" => $penjualan->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+                "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ], Response::HTTP_CREATED);
 
         } catch (\Exception $e) {
@@ -92,15 +133,18 @@ class PenjualanAssetController extends Controller
         }
     }
 
-    // 🔹 Update data penjualan (misal Transaksi Belum Selesai → Dibeli, atau Transaksi Belum Selesai → Dibatalkan)
+    /**
+     * 🔹 Update data penjualan asset
+     */
     public function update(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
-            'tanggal_penjualan' => 'sometimes|date',
+            'tanggal' => 'sometimes|date',
             'harga_jual' => 'sometimes|numeric|min:0',
-            'status' => 'sometimes|in:Dibeli,Transaksi Belum Selesai,Dibatalkan',
+            'jumlah_terbayar' => 'sometimes|numeric|min:0',
+            'status' => 'sometimes|in:lunas,belum lunas,dibatalkan',
             'metode_pembayaran' => 'sometimes|in:Transfer,Tunai',
-            'keterangan' => 'nullable|string',
+            'keterangan' => 'nullable|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -110,23 +154,25 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $validated = $validator->validated();
-
         DB::beginTransaction();
         try {
             $penjualan = PenjualanAsset::findOrFail($id);
-            $inventaris = Inventaris::find($penjualan->id_inventaris);
+            $inventaris = Inventaris::findOrFail($penjualan->id_inventaris);
+            $validated = $validator->validated();
 
-            // 🔹 Jika status berubah
+            // 🔸 Hitung ulang sisa pembayaran
+            $harga = $validated['harga_jual'] ?? $penjualan->harga_jual;
+            $terbayar = $validated['jumlah_terbayar'] ?? $penjualan->jumlah_terbayar;
+            $validated['sisa'] = max(0, $harga - $terbayar);
+
+            // 🔸 Update status inventaris jika status penjualan berubah
             if (isset($validated['status'])) {
-                if ($validated['status'] === 'Transaksi Belum Selesai') {
-                    $inventaris->update(['status' => 'Belum Lunas']);
-                } elseif ($validated['status'] === 'Dibeli') {
-                    $inventaris->update(['status' => 'Terjual']);
-                } elseif ($validated['status'] === 'Dibatalkan') {
-                    // Jika pembelian dibatalkan (contoh dari status Transaksi Belum Selesai)
-                    $inventaris->update(['status' => 'Tersedia']);
-                }
+                $statusMapping = [
+                    'belum lunas' => 'Belum Lunas',
+                    'lunas' => 'Terjual',
+                    'dibatalkan' => 'Tersedia'
+                ];
+                $inventaris->update(['status' => $statusMapping[$validated['status']]]);
             }
 
             $penjualan->update($validated);
@@ -135,11 +181,14 @@ class PenjualanAssetController extends Controller
 
             return response()->json([
                 "message" => "Penjualan asset berhasil diperbarui",
-                "data" => $penjualan->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+                "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ], Response::HTTP_OK);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return response()->json(["message" => "Data penjualan asset tidak ditemukan"], Response::HTTP_NOT_FOUND);
+            DB::rollBack();
+            return response()->json([
+                "message" => "Data tidak ditemukan"
+            ], Response::HTTP_NOT_FOUND);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -149,57 +198,55 @@ class PenjualanAssetController extends Controller
         }
     }
 
-    // 🔹 Tampilkan detail satu data
+    /**
+     * 🔹 Tampilkan satu data penjualan asset berdasarkan ID
+     */
     public function show($id)
     {
-        try {
-            $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
-                ->findOrFail($id);
+        $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+            ->find($id);
 
+        if (!$penjualan) {
             return response()->json([
-                "message" => "Data penjualan asset berhasil ditampilkan",
-                "data" => $penjualan
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                "message" => "Data penjualan asset tidak ditemukan",
-                "error" => $e->getMessage()
+                "message" => "Data penjualan asset tidak ditemukan"
             ], Response::HTTP_NOT_FOUND);
         }
+
+        return response()->json([
+            "message" => "Data penjualan asset berhasil diambil",
+            "data" => $penjualan
+        ], Response::HTTP_OK);
     }
 
-    // 🔹 Hapus data
+    /**
+     * 🔹 Hapus data penjualan asset
+     */
     public function destroy($id)
     {
+        DB::beginTransaction();
         try {
             $penjualan = PenjualanAsset::findOrFail($id);
             $inventaris = Inventaris::find($penjualan->id_inventaris);
 
-            // 🔹 Cegah penghapusan jika status masih Transaksi Belum Selesai
-            if ($penjualan->status === 'Transaksi Belum Selesai') {
-                return response()->json([
-                    "message" => "Data penjualan dengan status 'Transaksi Belum Selesai' tidak dapat dihapus karena masih dalam proses cicilan."
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            // 🔹 Barang yang sudah terjual atau masih belum lunas juga tidak boleh dihapus
-            if ($inventaris && in_array($inventaris->status, ['Terjual', 'Belum Lunas'])) {
-                return response()->json([
-                    "message" => "Tidak dapat menghapus data karena barang masih berstatus {$inventaris->status}"
-                ], Response::HTTP_BAD_REQUEST);
+            // 🔸 Saat dihapus, ubah status inventaris jadi 'Tersedia' lagi
+            if ($inventaris && $inventaris->status !== 'Tersedia') {
+                $inventaris->update(['status' => 'Tersedia']);
             }
 
             $penjualan->delete();
+            DB::commit();
 
             return response()->json([
-                "message" => "Data penjualan asset berhasil dihapus",
-                "data" => $penjualan
+                "message" => "Data penjualan asset berhasil dihapus"
             ], Response::HTTP_OK);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return response()->json(["message" => "Data tidak ditemukan"], Response::HTTP_NOT_FOUND);
+            DB::rollBack();
+            return response()->json([
+                "message" => "Data tidak ditemukan"
+            ], Response::HTTP_NOT_FOUND);
         } catch (\Exception $e) {
+            DB::rollBack();
             return response()->json([
                 "message" => "Terjadi kesalahan saat menghapus data penjualan asset",
                 "error" => $e->getMessage()
