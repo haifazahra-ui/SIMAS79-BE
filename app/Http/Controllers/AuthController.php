@@ -31,13 +31,22 @@ class AuthController extends Controller
             ],
             'name'     => 'required|string|max:100',
             'email'    => 'required|string|email|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/',
+            ],
         ], [
             'username.required' => 'Username wajib diisi.',
             'username.unique'   => 'Username sudah digunakan.',
             'username.regex'    => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung tanpa spasi.',
             'email.unique'      => 'Email sudah digunakan.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min'      => 'Password minimal 8 karakter.',
             'password.confirmed'=> 'Konfirmasi password tidak cocok.',
+            'password.regex'    => 'Password harus mengandung minimal 1 huruf kecil, 1 huruf besar, 1 angka, dan 1 karakter khusus (@$!%*?&).',
         ]);
 
         if ($validator->fails()) {
@@ -63,10 +72,57 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
         $credentials = $request->only('email', 'password');
 
+        // Cek apakah email terdaftar
+        $user = User::where('email', $request->email)->first();
+
+        // Jika email tidak terdaftar
+        if (!$user) {
+            return response()->json([
+                'message' => 'Email Anda belum terdaftar. Silahkan registrasi terlebih dahulu.'
+            ], 401);
+        }
+
+        // Cek password
+        $isPasswordCorrect = Hash::check($request->password, $user->password);
+
+        // Jika email benar tapi password salah
+        if ($user && !$isPasswordCorrect) {
+            return response()->json([
+                'message' => 'Password Anda salah. Silahkan cek ulang.'
+            ], 401);
+        }
+
+        // Jika kedua-duanya salah (tidak mungkin terjadi karena sudah dicek di atas, 
+        // tapi untuk antisipasi jika ada kasus edge case)
+        if (!$user && !$isPasswordCorrect) {
+            return response()->json([
+                'message' => 'Email atau Password Anda salah. Silahkan cek ulang lagi.'
+            ], 401);
+        }
+
+        // Jika email dan password benar, generate token
         if (!$token = Auth::attempt($credentials)) {
-            return response()->json(['error' => 'Email atau password salah'], 401);
+            return response()->json([
+                'message' => 'Login gagal. Silahkan coba lagi.'
+            ], 401);
         }
 
         $user = Auth::user();

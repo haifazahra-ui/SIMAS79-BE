@@ -28,6 +28,7 @@ Route::get('/inventaris/{id}', [InventarisController::class, 'show']);
 Route::put('/inventaris/{id}', [InventarisController::class, 'update']); 
 Route::delete('/inventaris/{id}', [InventarisController::class, 'destroy']);
 Route::get('/inventaris_search', [InventarisController::class, 'search']);
+Route::get('/aset/{id}', [InventarisController::class, 'showQrDetail']);
 
 // api resource peminjaman_pengembalian
 Route::get('/pinjamkembalis/search', [PinjamKembaliController::class, 'search']);
