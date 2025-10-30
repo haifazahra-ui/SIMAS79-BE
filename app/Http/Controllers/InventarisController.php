@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 class InventarisController extends Controller
 {
@@ -305,22 +306,32 @@ class InventarisController extends Controller
         ], Response::HTTP_OK);
     }
 
-    private function uploadFotoToMinio($file)
-    {
-
-        $extension = $file->getClientOriginalExtension();
-        $filename = 'inventaris_' . time() . '_' . Str::random(10) . '.' . $extension;
-        
-        $path = 'inventaris/' . $filename;
-        
-        Storage::disk('minio')->put(
-            $path,
-            file_get_contents($file),
-            'public'
-        );
-        
-        return $filename;
-    }
+private function uploadFotoToMinio($file)
+{
+    $extension = $file->getClientOriginalExtension();
+    
+    // Format: inventaris_tahun_bulan_tanggal_jam_menit_detik_random
+    $now = Carbon::now();
+    $filename = 'inventaris_' . 
+               $now->format('Y') . '_' .  // tahun
+               $now->format('m') . '_' .  // bulan
+               $now->format('d') . '_' .  // tanggal
+               $now->format('H') . '_' .  // jam
+               $now->format('i') . '_' .  // menit
+               $now->format('s') . '_' .  // detik
+               Str::random(5) . '.' .     // random 5 karakter untuk menghindari duplikat
+               $extension;
+    
+    $path = 'inventaris/' . $filename;
+    
+    Storage::disk('minio')->put(
+        $path,
+        file_get_contents($file),
+        'public'
+    );
+    
+    return $filename;
+}
 
     /**
      * Hapus foto dari MinIO
@@ -353,4 +364,38 @@ class InventarisController extends Controller
     
     return "{$endpoint}/{$bucket}/inventaris/{$filename}";
 }
+
+public function showQrDetail($id)
+    {
+        $inventaris = Inventaris::with(['peminjaman', 'kendala'])->find($id);
+
+        if (!$inventaris) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Inventaris tidak ditemukan.'
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        // Generate foto URL
+        $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Detail inventaris berhasil diambil.',
+            'data' => [
+                'id_inventaris' => $inventaris->id_inventaris,
+                'nama_barang' => $inventaris->nama_barang,
+                'tipe' => $inventaris->tipe,
+                'no_inventaris' => $inventaris->no_inventaris,
+                'kondisi' => $inventaris->kondisi,
+                'status' => $inventaris->status,
+                'harga' => $inventaris->harga,
+                'spesifikasi_barang' => $inventaris->spesifikasi_barang,
+                'keterangan' => $inventaris->keterangan,
+                'foto_url' => $inventaris->foto_url,
+                'scan_time' => now()->format('d/m/Y H:i'),
+                'formatted_harga' => 'Rp ' . number_format($inventaris->harga, 0, ',', '.')
+            ]
+        ], Response::HTTP_OK);
+    }
 }
