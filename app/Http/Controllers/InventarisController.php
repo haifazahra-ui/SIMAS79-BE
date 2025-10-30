@@ -340,14 +340,17 @@ class InventarisController extends Controller
     }
 
     private function getFotoUrl($filename)
-    {
-        if (!$filename) {
-            return null;
-        }
-
-        $endpoint = env('MINIO_ENDPOINT');
-        $bucket = env('MINIO_BUCKET'); 
-        
-        return "{$endpoint}/{$bucket}/inventaris/{$filename}";
+{
+    if (!$filename) {
+        return null;
     }
+
+    $endpoint = env('MINIO_ENDPOINT');
+    $bucket = env('MINIO_BUCKET'); 
+    
+    $endpoint = rtrim($endpoint, '/');
+    $bucket = ltrim($bucket, '/');
+    
+    return "{$endpoint}/{$bucket}/inventaris/{$filename}";
+}
 }
