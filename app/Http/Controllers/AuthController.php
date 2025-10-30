@@ -9,35 +9,36 @@ use Illuminate\Support\Facades\Validator;
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Tymon\JWTAuth\Exceptions\JWTException;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class AuthController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth:api', ['except' => ['login', 'register']]);
+        // Semua route kecuali login/register wajib pakai token valid
+        $this->middleware('auth:api', ['except' => ['login', 'register', 'refresh']]);
     }
 
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
-    'username' => [
-        'required',
-        'string',
-        'max:50',
-        'unique:users,username',
-        'regex:/^[A-Za-z0-9_.-]+$/',
-    ],
-    'name'     => 'required|string|max:100',
-    'email'    => 'required|string|email|unique:users,email',
-    'password' => 'required|string|min:6|confirmed',
-], [
-    'username.required' => 'Username wajib diisi.',
-    'username.unique'   => 'Username sudah digunakan.',
-    'username.regex'    => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung tanpa spasi.',
-    'email.unique'      => 'Email sudah digunakan.',
-    'password.confirmed'=> 'Konfirmasi password tidak cocok.',
-]);
-
+            'username' => [
+                'required',
+                'string',
+                'max:50',
+                'unique:users,username',
+                'regex:/^[A-Za-z0-9_.-]+$/',
+            ],
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|string|email|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
+        ], [
+            'username.required' => 'Username wajib diisi.',
+            'username.unique'   => 'Username sudah digunakan.',
+            'username.regex'    => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung tanpa spasi.',
+            'email.unique'      => 'Email sudah digunakan.',
+            'password.confirmed'=> 'Konfirmasi password tidak cocok.',
+        ]);
 
         if ($validator->fails()) {
             return response()->json([
@@ -61,30 +62,37 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-{
-    $credentials = $request->only('email', 'password');
+    {
+        $credentials = $request->only('email', 'password');
 
-    if (!$token = Auth::attempt($credentials)) {
-        return response()->json(['error' => 'Email atau password salah'], 401);
+        if (!$token = Auth::attempt($credentials)) {
+            return response()->json(['error' => 'Email atau password salah'], 401);
+        }
+
+        $user = Auth::user();
+
+        // Access token: berlaku 1 jam (default JWT TTL = 60 menit)
+        // Refresh token: berlaku 2 jam dari sekarang
+        $refreshToken = JWTAuth::claims([
+            'type' => 'refresh',
+            'exp'  => Carbon::now()->addHours(2)->timestamp,
+        ])->fromUser($user);
+
+        return response()->json([
+            'message'        => 'Login berhasil.',
+            'access_token'   => $token,
+            'refresh_token'  => $refreshToken,
+            'token_type'     => 'bearer',
+            'expires_in'     => Auth::factory()->getTTL() * 60,
+            'user'           => $user,
+        ], 200);
     }
-
-    $user = Auth::user();
-
-    return response()->json([
-        'message'      => 'Login berhasil.',
-        'access_token' => $token,
-        'token_type'   => 'bearer',
-        'expires_in'   => Auth::factory()->getTTL() * 60,
-        'user'         => $user
-    ], 200);
-}
-
 
     public function me()
     {
         return response()->json([
             'message' => 'Data user aktif.',
-            'user' => Auth::user()
+            'user'    => Auth::user(),
         ]);
     }
 
@@ -98,15 +106,44 @@ class AuthController extends Controller
         }
     }
 
-    public function refresh()
+    public function refresh(Request $request)
     {
-        $newToken = Auth::refresh();
+        try {
+            $refreshToken = $request->bearerToken();
 
-        return response()->json([
-            'message' => 'Token berhasil diperbarui.',
-            'access_token' => $newToken,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::factory()->getTTL() * 60,
-        ]);
+            if (!$refreshToken) {
+                return response()->json(['error' => 'Token tidak ditemukan.'], 401);
+            }
+
+            // Ambil payload & user dari refresh token
+            $payload = JWTAuth::setToken($refreshToken)->getPayload();
+            $user = JWTAuth::setToken($refreshToken)->toUser();
+
+            // Pastikan token bertipe refresh
+            if ($payload->get('type') !== 'refresh') {
+                return response()->json(['error' => 'Token bukan refresh token.'], 401);
+            }
+
+            // Pastikan refresh token belum expired (cek manual exp)
+            if (Carbon::now()->timestamp >= $payload->get('exp')) {
+                return response()->json(['error' => 'Refresh token sudah kadaluarsa.'], 401);
+            }
+
+            // Generate access token baru
+            $newAccessToken = JWTAuth::fromUser($user);
+
+            return response()->json([
+                'message'       => 'Token berhasil diperbarui.',
+                'access_token'  => $newAccessToken,
+                'refresh_token' => $refreshToken, // refresh token tetap sama
+                'token_type'    => 'bearer',
+                'expires_in'    => Auth::factory()->getTTL() * 60,
+            ]);
+
+        } catch (JWTException $e) {
+            return response()->json([
+                'error' => 'Refresh token invalid atau kadaluarsa.',
+            ], 401);
+        }
     }
 }
