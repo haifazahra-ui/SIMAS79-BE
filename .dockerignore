@@ -1,0 +1,6 @@
+composer.lock
+.git
+.vscode
+README.md
+docker-compose.yml
+Dockerfile

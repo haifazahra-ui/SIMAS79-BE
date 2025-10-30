@@ -1460,6 +1460,52 @@
         },
         {
             "name": "laravel/serializable-closure",
+            "version": "v2.0.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/laravel/serializable-closure.git",
+                "reference": "5c5e6e6d56a4e7b1ff781f76284f7e224d34d1f1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/laravel/serializable-closure/zipball/5c5e6e6d56a4e7b1ff781f76284f7e224d34d1f1",
+                "reference": "5c5e6e6d56a4e7b1ff781f76284f7e224d34d1f1",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "brianmcdo/image-validator": "^3.1",
+                "illuminate/validation": "^11.0",
+                "illuminate/filesystem": "^11.0",
+                "phpunit/phpunit": "^11.3",
+                "symfony/var-dumper": "^7.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Laravel\\SerializableClosure\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": ["MIT"],
+            "authors": [
+                {
+                    "name": "Taylor Otwell",
+                    "email": "taylor@laravel.com"
+                }
+            ],
+            "description": "Laravel Serializable Closure provides an easy and secure way to serialize closures in PHP.",
+            "keywords": ["closure", "laravel", "serializable"],
+            "support": {
+                "issues": "https://github.com/laravel/serializable-closure/issues",
+                "source": "https://github.com/laravel/serializable-closure"
+            },
+            "time": "2024-08-21T14:47:11+00:00"
+        },
+        {
+            "name": "laravel/serializable-closure",
             "version": "v2.0.6",
             "source": {
                 "type": "git",
