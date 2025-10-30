@@ -5,12 +5,18 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\PenjualanAsset;
 use App\Models\Inventaris;
+use App\Models\Karyawan;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 
 class PenjualanAssetController extends Controller
 {
+    private function updateKaryawanStatus($id_karyawan)
+    {
+    \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+    }
+
     /**
      * 🔹 Ambil semua data penjualan asset
      */
@@ -116,6 +122,9 @@ class PenjualanAssetController extends Controller
 
             $inventaris->update(['status' => $statusMapping[$validated['status']]]);
 
+            // Update status karyawan
+            $this->updateKaryawanStatus($validated['id_karyawan']);
+
             DB::commit();
 
             return response()->json([
@@ -177,6 +186,11 @@ class PenjualanAssetController extends Controller
 
             $penjualan->update($validated);
 
+            // Update status karyawan
+            if ($penjualan->id_karyawan) {
+                $this->updateKaryawanStatus($penjualan->id_karyawan);
+            }
+
             DB::commit();
 
             return response()->json([
@@ -228,6 +242,7 @@ class PenjualanAssetController extends Controller
         try {
             $penjualan = PenjualanAsset::findOrFail($id);
             $inventaris = Inventaris::find($penjualan->id_inventaris);
+            $id_karyawan = $penjualan->id_karyawan;
 
             // 🔸 Saat dihapus, ubah status inventaris jadi 'Tersedia' lagi
             if ($inventaris && $inventaris->status !== 'Tersedia') {
@@ -235,6 +250,12 @@ class PenjualanAssetController extends Controller
             }
 
             $penjualan->delete();
+
+            // Update status karyawan setelah hapus
+            if ($id_karyawan) {
+                $this->updateKaryawanStatus($id_karyawan);
+            }
+
             DB::commit();
 
             return response()->json([

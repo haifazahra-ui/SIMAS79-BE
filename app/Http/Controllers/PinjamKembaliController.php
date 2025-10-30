@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pinjamkembali;
 use App\Models\Inventaris;
+use App\Models\Karyawan;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Carbon;
@@ -12,6 +13,12 @@ use Illuminate\Support\Facades\DB;
 
 class PinjamKembaliController extends Controller
 {
+    private function updateKaryawanStatus($id_karyawan)
+    {
+            \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+
+    }
+
     public function index()
     {
         $pinjamkembali = Pinjamkembali::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang'])
@@ -71,6 +78,9 @@ class PinjamKembaliController extends Controller
             $pinjamkembali = Pinjamkembali::create($validated);
 
             $inventaris->update(['status' => 'Dipinjam']);
+
+            // Update status karyawan menjadi Active
+            $this->updateKaryawanStatus($validated['id_karyawan']);
 
             $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
 
@@ -142,6 +152,11 @@ class PinjamKembaliController extends Controller
                 }
             }
 
+            // Update status karyawan
+            if ($pinjamkembali->id_karyawan) {
+                $this->updateKaryawanStatus($pinjamkembali->id_karyawan);
+            }
+
             DB::commit();
 
             return response()->json([
@@ -162,61 +177,41 @@ class PinjamKembaliController extends Controller
     }
 
     public function destroy($id_peminjaman)
-{
-    try {
-        $pinjamkembali = Pinjamkembali::find($id_peminjaman);
+    {
+        try {
+            $pinjamkembali = Pinjamkembali::find($id_peminjaman);
 
-        if (!$pinjamkembali) {
+            if (!$pinjamkembali) {
+                return response()->json([
+                    'message' => 'Peminjaman tidak ditemukan.',
+                ], Response::HTTP_NOT_FOUND);
+            }
+
+            if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaikan', 'Transaksi Belum Selesai'])) {
+                return response()->json([
+                    'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            $id_karyawan = $pinjamkembali->id_karyawan;
+            $pinjamkembali->delete();
+
+            // Update status karyawan setelah hapus
+            if ($id_karyawan) {
+                $this->updateKaryawanStatus($id_karyawan);
+            }
+
             return response()->json([
-                'message' => 'Peminjaman tidak ditemukan.',
-            ], Response::HTTP_NOT_FOUND);
-        }
-<<<<<<< HEAD
-
-        // ✅ Tambahan validasi baru
-        if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
+                'message' => 'Data peminjaman berhasil dihapus.',
+                'deleted_id' => $id_peminjaman,
+            ], Response::HTTP_OK);
+        } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
-            ], Response::HTTP_BAD_REQUEST);
+                'message' => 'Gagal menghapus data peminjaman.',
+                'error' => $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        $pinjamkembali->delete();
-
-        return response()->json([
-            'message' => 'Data peminjaman berhasil dihapus.',
-            'deleted_id' => $id_peminjaman,
-        ], Response::HTTP_OK);
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Gagal menghapus data peminjaman.',
-            'error' => $e->getMessage(),
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }
-}
-
-=======
->>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
-
-        if (in_array($pinjamkembali->status, ['Dipinjam', 'Sedang Diperbaiki', 'Transaksi Belum Selesai'])) {
-            return response()->json([
-                'message' => 'Tidak dapat menghapus data dengan status ' . $pinjamkembali->status . ' karena masih ada transaksi aktif.',
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        $pinjamkembali->delete();
-
-        return response()->json([
-            'message' => 'Data peminjaman berhasil dihapus.',
-            'deleted_id' => $id_peminjaman,
-        ], Response::HTTP_OK);
-    } catch (\Exception $e) {
-        return response()->json([
-            'message' => 'Gagal menghapus data peminjaman.',
-            'error' => $e->getMessage(),
-        ], Response::HTTP_INTERNAL_SERVER_ERROR);
-    }
-}
-
 
     public function show($id_peminjaman)
     {
