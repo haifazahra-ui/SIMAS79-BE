@@ -1485,7 +1485,6 @@
         {
             "name": "laravel/sanctum",
             "version": "v4.2.0",
-<<<<<<< HEAD
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/sanctum.git",
@@ -1550,8 +1549,6 @@
         {
             "name": "laravel/serializable-closure",
             "version": "v2.0.5",
-=======
->>>>>>> 8d6c30a4c34b0c4775db47d85396b7f7d9cb4d61
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/sanctum.git",
