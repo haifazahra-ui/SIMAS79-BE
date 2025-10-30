@@ -11,8 +11,8 @@ class Stok extends Model
     use HasFactory;
 
     protected $table = 'stok_barang';
-    protected $primaryKey = 'id_kebutuhan';
-    
+    protected $primaryKey = 'id_barang'; 
+
     protected $fillable = [
         'nama_barang',
         'kuantitas',
@@ -21,6 +21,7 @@ class Stok extends Model
         'tanggal_transaksi',
         'dibayar_oleh',
         'notes',
+        'total',
     ];
 
     /**
