@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 
 class HistoriStokController extends Controller
 {
+
     /**
      * 🔹 Ambil semua histori stok
      */
@@ -16,6 +17,7 @@ class HistoriStokController extends Controller
         $data = HistoriStok::orderBy('tanggal_kejadian', 'desc')->get();
         return response()->json($data, 200);
     }
+
 
     /**
      * 🔹 Tambahkan histori stok baru
@@ -34,6 +36,7 @@ class HistoriStokController extends Controller
 
         return response()->json([
             'message' => 'Histori stok berhasil ditambahkan',
+            'total' => $histori->count(),
             'data' => $histori
         ], 201);
     }
