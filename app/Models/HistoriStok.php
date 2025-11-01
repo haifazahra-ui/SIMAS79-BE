@@ -24,9 +24,6 @@ class HistoriStok extends Model
         'tanggal_kejadian' => 'datetime',
     ];
 
-    /**
-     * Relasi ke StokBarang
-     */
     public function stokBarang()
     {
         return $this->belongsTo(Stok::class, 'id_barang', 'id_barang');

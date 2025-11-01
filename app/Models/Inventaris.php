@@ -26,13 +26,12 @@ class Inventaris extends Model
         'foto',
     ];
 
-    // Relasi ke peminjaman
+
     public function peminjaman()
     {
         return $this->hasMany(Pinjamkembali::class, 'id_inventaris', 'id_inventaris');
     }
 
-    // Relasi ke kendala barang
     public function kendala()
     {
         return $this->hasMany(KendalaBarang::class, 'id_inventaris', 'id_inventaris');

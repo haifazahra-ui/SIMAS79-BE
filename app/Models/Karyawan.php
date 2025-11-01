@@ -12,15 +12,15 @@ class Karyawan extends Model
     public static function updateStatusKaryawan($id_karyawan)
     {
         // Gunakan Pinjamkembali (sesuai dengan nama model yang sebenarnya)
-        $hasActivePinjam = \App\Models\Pinjamkembali::where('id_karyawan', $id_karyawan)
+        $hasActivePinjam = Pinjamkembali::where('id_karyawan', $id_karyawan)
             ->whereIn('status', ['Dipinjam', 'Sedang Diperbaikan'])
             ->exists();
 
-        $hasActivePenjualan = \App\Models\PenjualanAsset::where('id_karyawan', $id_karyawan)
+        $hasActivePenjualan = PenjualanAsset::where('id_karyawan', $id_karyawan)
             ->where('status', 'belum lunas')
             ->exists();
 
-        $hasActiveKendala = \App\Models\KendalaBarang::where('id_karyawan', $id_karyawan)
+        $hasActiveKendala = KendalaBarang::where('id_karyawan', $id_karyawan)
             ->whereIn('status', ['Open', 'In progress'])
             ->exists();
 

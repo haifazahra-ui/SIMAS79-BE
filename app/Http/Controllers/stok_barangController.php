@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Validator;
 
 class stok_barangController extends Controller
 {
-    // 🔹 INDEX — Ambil semua data stok
     public function index() 
     {
         $stok_barang = Stok::all();
@@ -19,8 +18,6 @@ class stok_barangController extends Controller
             "data" => $stok_barang
         ], Response::HTTP_OK);
     }
-
-    // 🔹 STORE — Tambah data stok baru
     public function store(Request $request) 
     {
         $validator = Validator::make($request->all(), [
@@ -43,13 +40,9 @@ class stok_barangController extends Controller
         $validated = $validator->validated();
 
         try {
-            // 🔹 Logic total stok: stok baru, jadi total = kuantitas awal
             $validated['total'] = $validated['kuantitas'];
 
             $createdstok_kebutuhan = Stok::create($validated);
-
-            // (Opsional) Catat histori kalau dibutuhkan
-            // $createdstok_kebutuhan->catatHistori('masuk', $validated['kuantitas'], 'Stok awal ditambahkan');
 
         } catch (\Exception $e) {
             return response()->json([
@@ -64,7 +57,6 @@ class stok_barangController extends Controller
         ], Response::HTTP_CREATED);
     }
 
-    // 🔹 UPDATE — Ubah data stok, sekaligus update total stok
     public function update(Request $request, $id) 
     {
         $validator = Validator::make($request->all(), [
@@ -75,7 +67,7 @@ class stok_barangController extends Controller
             'tanggal_transaksi' => 'sometimes|date',
             'dibayar_oleh' => 'sometimes|string|max:100',
             'notes' => 'nullable|string',
-            'tipe' => 'required|in:masuk,keluar', // 🔹 untuk menentukan logic stok
+            'tipe' => 'required|in:masuk,keluar',
         ]);
 
         if ($validator->fails()) {
@@ -90,13 +82,11 @@ class stok_barangController extends Controller
         try {
             $stok_barang = Stok::findOrFail($id);
 
-            // 🔹 Logic total stok berdasarkan tipe transaksi
             if ($validated['tipe'] === 'masuk') {
                 $stok_barang->total += $validated['kuantitas'];
             } elseif ($validated['tipe'] === 'keluar') {
                 $stok_barang->total -= $validated['kuantitas'];
 
-                // Cegah total menjadi negatif
                 if ($stok_barang->total < 0) {
                     return response()->json([
                         "message" => "Stok tidak boleh kurang dari 0",
@@ -105,7 +95,6 @@ class stok_barangController extends Controller
                 }
             }
 
-            // 🔹 Update data lainnya
             $stok_barang->update([
                 'nama_barang' => $validated['nama_barang'] ?? $stok_barang->nama_barang,
                 'kuantitas' => $validated['kuantitas'],
@@ -116,9 +105,6 @@ class stok_barangController extends Controller
                 'notes' => $validated['notes'] ?? $stok_barang->notes,
                 'total' => $stok_barang->total,
             ]);
-
-            // (Opsional) Catat histori transaksi stok
-            // $stok_barang->catatHistori($validated['tipe'], $validated['kuantitas'], $validated['notes'] ?? null);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -133,7 +119,6 @@ class stok_barangController extends Controller
         ], Response::HTTP_OK);
     }
 
-    // 🔹 SHOW — Menampilkan satu data stok
     public function show($id) 
     {
         try {
@@ -151,7 +136,6 @@ class stok_barangController extends Controller
         ], Response::HTTP_OK);
     }
 
-    // 🔹 DESTROY — Hapus data stok
     public function destroy($id) 
     {
         try {
