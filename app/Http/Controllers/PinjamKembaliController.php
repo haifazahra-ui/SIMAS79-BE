@@ -15,7 +15,7 @@ class PinjamKembaliController extends Controller
 {
     private function updateKaryawanStatus($id_karyawan)
     {
-            \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+        Karyawan::updateStatusKaryawan($id_karyawan);
 
     }
 
@@ -79,7 +79,6 @@ class PinjamKembaliController extends Controller
 
             $inventaris->update(['status' => 'Dipinjam']);
 
-            // Update status karyawan menjadi Active
             $this->updateKaryawanStatus($validated['id_karyawan']);
 
             $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']);
@@ -152,7 +151,6 @@ class PinjamKembaliController extends Controller
                 }
             }
 
-            // Update status karyawan
             if ($pinjamkembali->id_karyawan) {
                 $this->updateKaryawanStatus($pinjamkembali->id_karyawan);
             }
@@ -196,7 +194,6 @@ class PinjamKembaliController extends Controller
             $id_karyawan = $pinjamkembali->id_karyawan;
             $pinjamkembali->delete();
 
-            // Update status karyawan setelah hapus
             if ($id_karyawan) {
                 $this->updateKaryawanStatus($id_karyawan);
             }

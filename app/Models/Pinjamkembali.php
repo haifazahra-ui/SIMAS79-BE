@@ -25,13 +25,11 @@ class Pinjamkembali extends Model
         'notes',
     ];
 
-    // 🔹 Relasi ke tabel Karyawan
     public function karyawan()
     {
         return $this->belongsTo(Karyawan::class, 'id_karyawan', 'id');
     }
 
-    // 🔹 Relasi ke tabel Inventaris
     public function inventaris()
     {
         return $this->belongsTo(Inventaris::class, 'id_inventaris', 'id_inventaris');

@@ -18,7 +18,7 @@ class KaryawanController extends Controller
      */
     private function updateKaryawanStatus($id_karyawan)
     {
-        \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+        Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
     public function index(Request $request)
@@ -219,10 +219,17 @@ class KaryawanController extends Controller
         try {
             $karyawan = Karyawan::findOrFail($id);
 
-            $peminjaman = DB::table('peminjaman_pengembalian')
-                ->where('id_karyawan', $karyawan->id)
-                ->select('id_peminjaman', 'nama_barang', 'tanggal_peminjaman', 'tanggal_pengembalian', 'status')
-                ->get();
+        $peminjaman = DB::table('peminjaman_pengembalian as pp')
+            ->join('inventaris as i', 'pp.id_inventaris', '=', 'i.id_inventaris')
+            ->where('pp.id_karyawan', $karyawan->id)
+            ->select(
+        'pp.id_peminjaman',
+                'i.nama as nama_barang',
+                'pp.tanggal_peminjaman',
+                'pp.tanggal_pengembalian',
+                'pp.status'
+                )
+            ->get();
 
             $this->updateKaryawanStatus($karyawan->id);
             $karyawan->refresh();
