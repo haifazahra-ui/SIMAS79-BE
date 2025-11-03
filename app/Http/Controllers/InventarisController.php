@@ -84,6 +84,7 @@ class InventarisController extends Controller
 
         return response()->json([
             'message' => 'Inventaris berhasil ditambahkan.',
+            'total' => $inventaris->count(),
             'data' => $inventaris
         ], Response::HTTP_CREATED);
     }
@@ -102,6 +103,7 @@ class InventarisController extends Controller
 
         return response()->json([
             'message' => 'Detail inventaris berhasil diambil.',
+            'total' => $inventaris->count(),
             'data' => $inventaris
         ], Response::HTTP_OK);
     }
@@ -227,6 +229,7 @@ class InventarisController extends Controller
 
             return response()->json([
                 'message' => 'Inventaris berhasil diperbarui.',
+                'total' => $inventaris->count(),
                 'data' => $inventaris
             ], Response::HTTP_OK);
         } catch (\Exception $e) {
@@ -271,7 +274,8 @@ class InventarisController extends Controller
     $inventaris->delete();
 
     return response()->json([
-        'message' => 'Inventaris berhasil dihapus.'
+        'message' => 'Inventaris berhasil dihapus.',
+        'total' => $inventaris->count(),
     ], Response::HTTP_OK);
 }
 

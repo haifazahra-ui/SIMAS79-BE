@@ -87,6 +87,7 @@ class PinjamKembaliController extends Controller
 
             return response()->json([
                 'message' => 'Peminjaman berhasil dibuat.',
+                'total' => $pinjamkembali->count(),
                 'data' => [
                     'id_peminjaman' => $pinjamkembali->id_peminjaman,
                     'nama_karyawan' => $pinjamkembali->karyawan?->nama,
@@ -159,6 +160,7 @@ class PinjamKembaliController extends Controller
 
             return response()->json([
                 'message' => 'Peminjaman berhasil diperbarui.',
+                'total' => $pinjamkembali->count(),
                 'data' => $pinjamkembali->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang']),
             ], Response::HTTP_OK);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
@@ -200,6 +202,7 @@ class PinjamKembaliController extends Controller
 
             return response()->json([
                 'message' => 'Data peminjaman berhasil dihapus.',
+                'total' => $pinjamkembali->count(),
                 'deleted_id' => $id_peminjaman,
             ], Response::HTTP_OK);
         } catch (\Exception $e) {
@@ -224,6 +227,7 @@ class PinjamKembaliController extends Controller
 
             return response()->json([
                 'message' => 'Successfully fetched peminjaman detail.',
+                'total' => $pinjamkembali->count(),
                 'data' => [
                     'id_peminjaman' => $pinjamkembali->id_peminjaman,
                     'nama_karyawan' => $pinjamkembali->karyawan?->nama,

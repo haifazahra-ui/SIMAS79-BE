@@ -40,7 +40,8 @@ class PenjualanAssetController extends Controller
         $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
         return response()->json([
-            "message" => "Data penjualan asset berhasil diambil",
+            "message" => "Data penjualan berhasil ditambahkan.",
+            'total' => $penjualan_asset->count(),
             "data" => $penjualan_asset
         ], Response::HTTP_OK);
     }
@@ -115,6 +116,7 @@ class PenjualanAssetController extends Controller
 
             return response()->json([
                 "message" => "Penjualan asset berhasil ditambahkan",
+                'total' => $penjualan->count(),
                 "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ], Response::HTTP_CREATED);
 
@@ -174,6 +176,7 @@ class PenjualanAssetController extends Controller
 
             return response()->json([
                 "message" => "Penjualan asset berhasil diperbarui",
+                'total' => $penjualan->count(),
                 "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
             ], Response::HTTP_OK);
 
@@ -202,7 +205,8 @@ class PenjualanAssetController extends Controller
         }
 
         return response()->json([
-            "message" => "Data penjualan asset berhasil diambil",
+            "message" => "Detail penjualan berhasil di akses",
+            'total' => $penjualan->count(),
             "data" => $penjualan
         ], Response::HTTP_OK);
     }
@@ -228,7 +232,8 @@ class PenjualanAssetController extends Controller
             DB::commit();
 
             return response()->json([
-                "message" => "Data penjualan asset berhasil dihapus"
+                "message" => "Data penjualan asset berhasil dihapus",
+                'total' => $penjualan->count(),
             ], Response::HTTP_OK);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {

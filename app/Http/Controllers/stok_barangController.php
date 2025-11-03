@@ -42,7 +42,7 @@ class stok_barangController extends Controller
         try {
             $validated['total'] = $validated['kuantitas'];
 
-            $createdstok_kebutuhan = Stok::create($validated);
+            $createdstok_barang = Stok::create($validated);
 
         } catch (\Exception $e) {
             return response()->json([
@@ -53,7 +53,8 @@ class stok_barangController extends Controller
     
         return response()->json([
             "message" => "Data stok barang berhasil ditambahkan",
-            "data" => $createdstok_kebutuhan
+            'total' => $createdstok_barang->count(),
+            "data" => $createdstok_barang
         ], Response::HTTP_CREATED);
     }
 
@@ -115,6 +116,7 @@ class stok_barangController extends Controller
     
         return response()->json([
             "message" => "Data stok barang berhasil diubah",
+            'total' => $stok_barang->count(),
             "data" => $stok_barang
         ], Response::HTTP_OK);
     }
@@ -132,6 +134,7 @@ class stok_barangController extends Controller
         
         return response()->json([
             "message" => "Data stok barang berhasil ditampilkan",
+            'total' => $stok_barang->count(),
             "data" => $stok_barang
         ], Response::HTTP_OK);
     }
@@ -150,6 +153,7 @@ class stok_barangController extends Controller
         
         return response()->json([
             "message" => "Data stok barang berhasil dihapus",
+            'total' => $stok_barang->count(),
             "data" => $stok_barang
         ], Response::HTTP_OK);
     }

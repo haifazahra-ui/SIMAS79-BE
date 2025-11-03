@@ -95,6 +95,7 @@ class KendalaBarangController extends Controller
 
             return response()->json([
                 'message' => 'Kendala barang berhasil ditambahkan.',
+                'total' => $kendala->count(),
                 'data' => $kendala
             ], 201);
         } catch (\Exception $e) {
@@ -114,6 +115,7 @@ class KendalaBarangController extends Controller
 
             return response()->json([
                 'message' => 'Successfully fetched kendala barang detail.',
+                'total' => $kendala->count(),
                 'data' => [
                     'id' => $kendala->id,
                     'nama_karyawan' => $kendala->karyawan?->nama,
@@ -185,7 +187,6 @@ class KendalaBarangController extends Controller
                 }
             }
 
-            // Update status karyawan
             if ($kendala->id_karyawan) {
                 $this->updateKaryawanStatus($kendala->id_karyawan);
             }
@@ -196,6 +197,7 @@ class KendalaBarangController extends Controller
 
             return response()->json([
                 'message' => 'Successfully updated kendala barang.',
+                'total' => $kendala->count(),
                 'data' => [
                     'id' => $kendala->id,
                     'nama_karyawan' => $kendala->karyawan?->nama,
@@ -246,7 +248,8 @@ class KendalaBarangController extends Controller
             }
 
             return response()->json([
-                'message' => 'Kendala barang berhasil dihapus.'
+                'message' => 'Kendala barang berhasil dihapus.',
+                'total' => $kendala->count(),
             ], 200);
         } catch (ModelNotFoundException $e) {
             return response()->json([

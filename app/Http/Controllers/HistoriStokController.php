@@ -28,6 +28,7 @@ class HistoriStokController extends Controller
 
         return response()->json([
             'message' => 'Histori stok berhasil ditambahkan',
+            'total' => $histori->count(),
             'data' => $histori
         ], 201);
     }
