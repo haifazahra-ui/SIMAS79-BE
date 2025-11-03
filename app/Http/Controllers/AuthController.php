@@ -70,59 +70,15 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|string|email',
-            'password' => 'required|string',
-        ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Password wajib diisi.',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'message' => 'Validasi gagal.',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
-        $credentials = $request->only('email', 'password');
-
-        $user = User::where('email', $request->email)->first();
-
-        if (!$user) {
-            return response()->json([
-                'message' => 'Email Anda belum terdaftar. Silahkan registrasi terlebih dahulu.'
-            ], 401);
-        }
-
-        $isPasswordCorrect = Hash::check($request->password, $user->password);
-
-        if ($user && !$isPasswordCorrect) {
-            return response()->json([
-                'message' => 'Password Anda salah. Silahkan cek ulang.'
-            ], 401);
-        }
-
-        if (!$user && !$isPasswordCorrect) {
-            return response()->json([
-                'message' => 'Email atau Password Anda salah. Silahkan cek ulang lagi.'
-            ], 401);
-        }
-
-        if (!$token = Auth::attempt($credentials)) {
-            return response()->json([
-                'message' => 'Login gagal. Silahkan coba lagi.'
-            ], 401);
-        }
-
-        $user = Auth::user();
-
-        $refreshToken = JWTAuth::claims([
-            'type' => 'refresh',
-            'exp'  => Carbon::now()->addHours(2)->timestamp,
-        ])->fromUser($user);
+{
+    $validator = Validator::make($request->all(), [
+        'email'    => 'required|string|email',
+        'password' => 'required|string',
+    ], [
+        'email.required' => 'Email wajib diisi.',
+        'email.email'    => 'Format email tidak Valid.',
+        'password.required' => 'Password wajib diisi.',
+    ]);
 
     if ($validator->fails()) {
         return response()->json([
@@ -230,7 +186,6 @@ class AuthController extends Controller
             return response()->json([
                 'message'       => 'Token berhasil diperbarui.',
                 'access_token'  => $newAccessToken,
-                'refresh_token' => $refreshToken,
                 'token_type'    => 'bearer',
                 'expires_in'    => Auth::factory()->getTTL() * 60,
             ]);

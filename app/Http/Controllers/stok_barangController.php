@@ -42,7 +42,6 @@ class stok_barangController extends Controller
         try {
             $validated['total'] = $validated['kuantitas'];
 
-            $createdstok_kebutuhan = Stok::create($validated);
             $createdstok_barang = Stok::create($validated);
 
         } catch (\Exception $e) {
