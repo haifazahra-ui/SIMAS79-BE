@@ -49,11 +49,5 @@ class DatabaseSeeder extends Seeder
              PeminjamanPengembalianSeeder::class,
              PenjualanAssetSeeder::class,
         ]);
-
-        // Tambahkan seeder lain di sini
-        $this->call([
-            TaskSeeder::class,
-            // seeder lain kalau nanti kamu buat, tinggal tambahkan di sini
-        ]);
     }
 }
