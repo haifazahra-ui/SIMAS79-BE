@@ -215,7 +215,7 @@ class KaryawanController extends Controller
             ->where('pp.id_karyawan', $karyawan->id)
             ->select(
         'pp.id_peminjaman',
-                'i.nama as nama_barang',
+                'i.nama_barang as nama_barang',
                 'pp.tanggal_peminjaman',
                 'pp.tanggal_pengembalian',
                 'pp.status'
