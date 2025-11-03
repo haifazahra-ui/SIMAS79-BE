@@ -17,6 +17,7 @@ class PenjualanAssetController extends Controller
         // ✅ Panggil method updateStatusKaryawan dari model Karyawan
         Karyawan::updateStatusKaryawan($id_karyawan);
     Karyawan::updateStatusKaryawan($id_karyawan);
+        \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
     public function index()
@@ -77,7 +78,7 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
-        // ✅ Validasi kondisi & status inventaris (hanya kondisi 'Baik' dan status 'Tersedia')
+        // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
         if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
             return response()->json([
                 "message" => "Barang tidak dapat dijual karena kondisinya bukan 'Baik' atau statusnya bukan 'Tersedia'"
@@ -163,8 +164,7 @@ class PenjualanAssetController extends Controller
             $inventaris = Inventaris::findOrFail($penjualan->id_inventaris);
             $validated = $validator->validated();
 
-
-            // ✅ Validasi kondisi & status inventaris (hanya kondisi 'Baik' dan status 'Tersedia')
+            // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
             if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
                 return response()->json([
                     "message" => "Data penjualan tidak dapat diperbarui karena kondisi atau status barang tidak valid untuk dijual"
