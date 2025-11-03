@@ -15,7 +15,7 @@ class KendalaBarangController extends Controller
 {
     private function updateKaryawanStatus($id_karyawan)
     {
-    \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+    Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
     public function index(Request $request)
@@ -89,7 +89,6 @@ class KendalaBarangController extends Controller
                 ->where('status', 'Dipinjam')
                 ->update(['status' => 'Sedang Diperbaikan']);
 
-            // Update status karyawan menjadi Active
             $this->updateKaryawanStatus($validated['id_karyawan']);
 
             DB::commit();
@@ -242,7 +241,6 @@ class KendalaBarangController extends Controller
             $id_karyawan = $kendala->id_karyawan;
             $kendala->delete();
 
-            // Update status karyawan setelah hapus
             if ($id_karyawan) {
                 $this->updateKaryawanStatus($id_karyawan);
             }

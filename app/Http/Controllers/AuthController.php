@@ -15,7 +15,6 @@ class AuthController extends Controller
 {
     public function __construct()
     {
-        // Semua route kecuali login/register wajib pakai token valid
         $this->middleware('auth:api', ['except' => ['login', 'register', 'refresh']]);
     }
 
@@ -90,35 +89,28 @@ class AuthController extends Controller
 
         $credentials = $request->only('email', 'password');
 
-        // Cek apakah email terdaftar
         $user = User::where('email', $request->email)->first();
 
-        // Jika email tidak terdaftar
         if (!$user) {
             return response()->json([
                 'message' => 'Email Anda belum terdaftar. Silahkan registrasi terlebih dahulu.'
             ], 401);
         }
 
-        // Cek password
         $isPasswordCorrect = Hash::check($request->password, $user->password);
 
-        // Jika email benar tapi password salah
         if ($user && !$isPasswordCorrect) {
             return response()->json([
                 'message' => 'Password Anda salah. Silahkan cek ulang.'
             ], 401);
         }
 
-        // Jika kedua-duanya salah (tidak mungkin terjadi karena sudah dicek di atas, 
-        // tapi untuk antisipasi jika ada kasus edge case)
         if (!$user && !$isPasswordCorrect) {
             return response()->json([
                 'message' => 'Email atau Password Anda salah. Silahkan cek ulang lagi.'
             ], 401);
         }
 
-        // Jika email dan password benar, generate token
         if (!$token = Auth::attempt($credentials)) {
             return response()->json([
                 'message' => 'Login gagal. Silahkan coba lagi.'
@@ -127,8 +119,6 @@ class AuthController extends Controller
 
         $user = Auth::user();
 
-        // Access token: berlaku 1 jam (default JWT TTL = 60 menit)
-        // Refresh token: berlaku 2 jam dari sekarang
         $refreshToken = JWTAuth::claims([
             'type' => 'refresh',
             'exp'  => Carbon::now()->addHours(2)->timestamp,
@@ -171,27 +161,23 @@ class AuthController extends Controller
                 return response()->json(['error' => 'Token tidak ditemukan.'], 401);
             }
 
-            // Ambil payload & user dari refresh token
             $payload = JWTAuth::setToken($refreshToken)->getPayload();
             $user = JWTAuth::setToken($refreshToken)->toUser();
 
-            // Pastikan token bertipe refresh
             if ($payload->get('type') !== 'refresh') {
                 return response()->json(['error' => 'Token bukan refresh token.'], 401);
             }
 
-            // Pastikan refresh token belum expired (cek manual exp)
             if (Carbon::now()->timestamp >= $payload->get('exp')) {
                 return response()->json(['error' => 'Refresh token sudah kadaluarsa.'], 401);
             }
 
-            // Generate access token baru
             $newAccessToken = JWTAuth::fromUser($user);
 
             return response()->json([
                 'message'       => 'Token berhasil diperbarui.',
                 'access_token'  => $newAccessToken,
-                'refresh_token' => $refreshToken, // refresh token tetap sama
+                'refresh_token' => $refreshToken,
                 'token_type'    => 'bearer',
                 'expires_in'    => Auth::factory()->getTTL() * 60,
             ]);

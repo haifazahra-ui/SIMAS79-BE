@@ -14,17 +14,14 @@ class PenjualanAssetController extends Controller
 {
     private function updateKaryawanStatus($id_karyawan)
     {
-        \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+        // ✅ Panggil method updateStatusKaryawan dari model Karyawan
+        Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
-    /**
-     * 🔹 Ambil semua data penjualan asset
-     */
     public function index()
     {
         $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
-        // Perbaiki status inventaris jika tidak sinkron
         foreach ($penjualan_asset as $p) {
             $inventaris = $p->inventaris;
             if (!$inventaris) continue;
@@ -41,7 +38,6 @@ class PenjualanAssetController extends Controller
             }
         }
 
-        // Reload ulang data setelah update status
         $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
         return response()->json([
@@ -50,10 +46,6 @@ class PenjualanAssetController extends Controller
         ], Response::HTTP_OK);
     }
 
-
-    /**
-     * 🔹 Tambah data penjualan asset baru
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -83,7 +75,7 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
-        // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+        // ✅ Validasi kondisi & status inventaris (hanya kondisi 'Baik' dan status 'Tersedia')
         if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
             return response()->json([
                 "message" => "Barang tidak dapat dijual karena kondisinya bukan 'Baik' atau statusnya bukan 'Tersedia'"
@@ -105,14 +97,12 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // 🔸 Barang rusak tidak boleh dijual
         if (strtolower($inventaris->kondisi ?? '') === 'rusak') {
             return response()->json([
                 "message" => "Barang rusak tidak dapat dijual"
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // 🔸 Hitung otomatis sisa pembayaran
         $validated['jumlah_terbayar'] = $validated['jumlah_terbayar'] ?? 0;
         $validated['sisa'] = max(0, $validated['harga_jual'] - $validated['jumlah_terbayar']);
 
@@ -120,7 +110,6 @@ class PenjualanAssetController extends Controller
         try {
             $penjualan = PenjualanAsset::create($validated);
 
-            // 🔸 Tentukan status inventaris baru
             $statusMapping = [
                 'belum lunas' => 'Belum Lunas',
                 'lunas' => 'Terjual',
@@ -129,7 +118,6 @@ class PenjualanAssetController extends Controller
 
             $inventaris->update(['status' => $statusMapping[$validated['status']]]);
 
-            // Update status karyawan
             $this->updateKaryawanStatus($validated['id_karyawan']);
 
             DB::commit();
@@ -148,10 +136,6 @@ class PenjualanAssetController extends Controller
         }
     }
 
-
-    /**
-     * 🔹 Update data penjualan asset
-     */
     public function update(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
@@ -176,7 +160,7 @@ class PenjualanAssetController extends Controller
             $inventaris = Inventaris::findOrFail($penjualan->id_inventaris);
             $validated = $validator->validated();
 
-            // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+            // ✅ Validasi kondisi & status inventaris (hanya kondisi 'Baik' dan status 'Tersedia')
             if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
                 return response()->json([
                     "message" => "Data penjualan tidak dapat diperbarui karena kondisi atau status barang tidak valid untuk dijual"
@@ -188,7 +172,6 @@ class PenjualanAssetController extends Controller
             $terbayar = $validated['jumlah_terbayar'] ?? $penjualan->jumlah_terbayar;
             $validated['sisa'] = max(0, $harga - $terbayar);
 
-            // 🔸 Update status inventaris jika status penjualan berubah
             if (isset($validated['status'])) {
                 $statusMapping = [
                     'belum lunas' => 'Belum Lunas',
@@ -200,7 +183,6 @@ class PenjualanAssetController extends Controller
 
             $penjualan->update($validated);
 
-            // Update status karyawan
             if ($penjualan->id_karyawan) {
                 $this->updateKaryawanStatus($penjualan->id_karyawan);
             }
@@ -226,10 +208,6 @@ class PenjualanAssetController extends Controller
         }
     }
 
-
-    /**
-     * 🔹 Tampilkan satu data penjualan asset berdasarkan ID
-     */
     public function show($id)
     {
         $penjualan = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->find($id);
@@ -246,10 +224,6 @@ class PenjualanAssetController extends Controller
         ], Response::HTTP_OK);
     }
 
-
-    /**
-     * 🔹 Hapus data penjualan asset
-     */
     public function destroy($id)
     {
         DB::beginTransaction();
@@ -258,14 +232,12 @@ class PenjualanAssetController extends Controller
             $inventaris = Inventaris::find($penjualan->id_inventaris);
             $id_karyawan = $penjualan->id_karyawan;
 
-            // 🔸 Saat dihapus, ubah status inventaris jadi 'Tersedia' lagi
             if ($inventaris && $inventaris->status !== 'Tersedia') {
                 $inventaris->update(['status' => 'Tersedia']);
             }
 
             $penjualan->delete();
 
-            // Update status karyawan setelah hapus
             if ($id_karyawan) {
                 $this->updateKaryawanStatus($id_karyawan);
             }

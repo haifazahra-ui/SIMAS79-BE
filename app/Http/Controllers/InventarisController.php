@@ -44,9 +44,6 @@ class InventarisController extends Controller
             'tipe' => 'required|string|max:50',
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
             'kondisi' => 'required|in:Baik,Rusak',
-
-            // ✅ include 'Sudah Diperbaiki' jika ada input status (though default tetap Tersedia)
-
             'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
             'harga' => 'required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
@@ -128,7 +125,7 @@ class InventarisController extends Controller
             'harga' => 'sometimes|required|numeric|min:0',
             'spesifikasi_barang' => 'nullable|string',
             'keterangan' => 'nullable|string',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120', // ✅ UBAH: dari string jadi image
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -251,15 +248,12 @@ class InventarisController extends Controller
         ], Response::HTTP_NOT_FOUND);
     }
 
-    // ✅ Tambahan validasi: status tertentu tidak boleh dihapus
-
     if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
         return response()->json([
             'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
         ], Response::HTTP_BAD_REQUEST);
     }
 
-    // Tetap pertahankan pengecekan untuk status Terjual
     if ($inventaris->status === 'Terjual') {
         return response()->json([
             'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
@@ -310,16 +304,15 @@ private function uploadFotoToMinio($file)
 {
     $extension = $file->getClientOriginalExtension();
     
-    // Format: inventaris_tahun_bulan_tanggal_jam_menit_detik_random
     $now = Carbon::now();
     $filename = 'inventaris_' . 
-               $now->format('Y') . '_' .  // tahun
-               $now->format('m') . '_' .  // bulan
-               $now->format('d') . '_' .  // tanggal
-               $now->format('H') . '_' .  // jam
-               $now->format('i') . '_' .  // menit
-               $now->format('s') . '_' .  // detik
-               Str::random(5) . '.' .     // random 5 karakter untuk menghindari duplikat
+               $now->format('Y') . '_' .
+               $now->format('m') . '_' .
+               $now->format('d') . '_' .
+               $now->format('H') . '_' .
+               $now->format('i') . '_' .
+               $now->format('s') . '_' .
+               Str::random(5) . '.' .
                $extension;
     
     $path = 'inventaris/' . $filename;
@@ -332,11 +325,6 @@ private function uploadFotoToMinio($file)
     
     return $filename;
 }
-
-    /**
-     * Hapus foto dari MinIO
-     * @param string $filename
-     */
     private function deleteFotoFromMinio($filename)
     {
         if (!$filename) {
@@ -376,7 +364,6 @@ public function showQrDetail($id)
             ], Response::HTTP_NOT_FOUND);
         }
 
-        // Generate foto URL
         $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
 
         return response()->json([

@@ -24,13 +24,11 @@ class PenjualanAsset extends Model
         'keterangan',
     ];
 
-    // Relasi ke tabel Inventaris
     public function inventaris()
     {
         return $this->belongsTo(Inventaris::class, 'id_inventaris', 'id_inventaris');
     }
 
-    // Relasi ke tabel Karyawan
     public function karyawan()
     {
         return $this->belongsTo(Karyawan::class, 'id_karyawan', 'id');
