@@ -60,10 +60,9 @@ class KaryawanController extends Controller
 
     public function store(Request $request)
     {
-        // ✅ Validasi dasar - HAPUS unique untuk nama
         $validator = Validator::make($request->all(), [
             'nip' => 'required|string|max:20|unique:karyawan,nip',
-            'nama' => 'required|string|max:100', // ✅ HAPUS unique:karyawan,nama
+            'nama' => 'required|string|max:100',
             'status' => 'nullable|string|in:Inactive',
         ], [
             'nip.required' => 'NIP wajib diisi.',
@@ -79,7 +78,6 @@ class KaryawanController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        // 🚫 Jika user mencoba kirim status "Active"
         if ($request->filled('status') && $request->input('status') === 'Active') {
             return response()->json([
                 'message' => 'Gagal menambahkan karyawan.',
@@ -88,7 +86,6 @@ class KaryawanController extends Controller
         }
 
         try {
-            // default status Inactive
             $data = $validator->validated();
             $data['status'] = 'Inactive';
 
@@ -97,6 +94,7 @@ class KaryawanController extends Controller
             
             return response()->json([
                 'message' => 'Successfully created a new karyawan.',
+                'total' => $karyawan->count(),
                 'data' => $karyawan
             ], Response::HTTP_OK);
 
@@ -110,10 +108,9 @@ class KaryawanController extends Controller
 
     public function update(Request $request, $id)
     {
-        // ✅ Validasi - HAPUS unique untuk nama
         $validator = Validator::make($request->all(), [
             'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
-            'nama' => 'required|string|max:100', // ✅ HAPUS unique:karyawan,nama
+            'nama' => 'required|string|max:100',
         ], [
             'nip.required' => 'NIP wajib diisi.',
             'nip.unique' => 'NIP sudah digunakan oleh karyawan lain.',
@@ -130,7 +127,6 @@ class KaryawanController extends Controller
         try {
             $karyawan = Karyawan::findOrFail($id);
 
-            // 🚫 Tidak boleh ubah data jika sedang meminjam
             $sedangMeminjam = DB::table('peminjaman_pengembalian')
                 ->where('id_karyawan', $karyawan->id)
                 ->where('status', 'Dipinjam')
@@ -147,6 +143,7 @@ class KaryawanController extends Controller
 
             return response()->json([
                 'message' => 'Successfully updated karyawan.',
+                'total' => $karyawan->count(),
                 'data' => $karyawan
             ], Response::HTTP_OK);
 
@@ -163,39 +160,33 @@ class KaryawanController extends Controller
         try {
             $karyawan = Karyawan::findOrFail($id);
 
-            // 🚫 Cek jika status karyawan Active, tidak boleh dihapus
             if ($karyawan->status === 'Active') {
                 return response()->json([
                     'message' => 'Tidak dapat menghapus karyawan dengan status Active. Karyawan sedang dalam aktivitas (peminjaman, penjualan, atau kendala aktif).'
                 ], Response::HTTP_FORBIDDEN);
             }
 
-            // 1️⃣ Cek apakah karyawan sedang meminjam atau dalam perbaikan
             $adaPinjamAtauPerbaikan = DB::table('peminjaman_pengembalian')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Dipinjam', 'Sedang Diperbaikan'])
                 ->exists();
 
-            // 2️⃣ Cek apakah karyawan punya transaksi penjualan yang belum selesai
             $adaPenjualanAktif = DB::table('penjualan_asset')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Transaksi Belum Selesai'])
                 ->exists();
 
-            // 3️⃣ Cek apakah karyawan punya kendala yang masih aktif
             $adaKendalaAktif = DB::table('kendala_barang')
                 ->where('id_karyawan', $karyawan->id)
                 ->whereIn('status', ['Open', 'In progress'])
                 ->exists();
 
-            // 🚫 Jika ada salah satu kondisi aktif, larang penghapusan
             if ($adaPinjamAtauPerbaikan || $adaPenjualanAktif || $adaKendalaAktif) {
                 return response()->json([
                     'message' => 'Karyawan ini sedang terlibat dalam aktivitas (peminjaman, penjualan, atau kendala aktif), sehingga tidak dapat dihapus.'
                 ], Response::HTTP_FORBIDDEN);
             }
 
-            // ✅ Jika aman, hapus data
             $karyawan->delete();
 
             return response()->json([
@@ -224,7 +215,7 @@ class KaryawanController extends Controller
             ->where('pp.id_karyawan', $karyawan->id)
             ->select(
         'pp.id_peminjaman',
-                'i.nama as nama_barang',
+                'i.nama_barang as nama_barang',
                 'pp.tanggal_peminjaman',
                 'pp.tanggal_pengembalian',
                 'pp.status'
