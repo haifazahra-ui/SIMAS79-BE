@@ -44,15 +44,4 @@ class HistoriStokController extends Controller
         return response()->json($histori);
     }
 
-    // DELETE histori stok
-    public function destroy($id)
-    {
-        $histori = HistoriStok::find($id);
-        if (!$histori) {
-            return response()->json(['message' => 'Data tidak ditemukan'], 404);
-        }
-        $histori->delete();
-
-        return response()->json(['message' => 'Data berhasil dihapus']);
-    }
 }

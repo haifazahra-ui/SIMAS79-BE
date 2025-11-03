@@ -24,7 +24,7 @@ class stok_barangController extends Controller
     public function store(Request $request) 
     {
         $validator = Validator::make($request->all(), [
-            'nama_barang' => 'required|string|max:255',
+            'nama_barang' => 'required|string|max:255|unique:stok,nama_barang',
             'kuantitas' => 'required|integer|min:0',
             'kategori' => 'required|string|max:100',
             'harga' => 'required|numeric|min:0',
@@ -48,9 +48,6 @@ class stok_barangController extends Controller
 
             $createdstok_kebutuhan = Stok::create($validated);
 
-            // (Opsional) Catat histori kalau dibutuhkan
-            // $createdstok_kebutuhan->catatHistori('masuk', $validated['kuantitas'], 'Stok awal ditambahkan');
-
         } catch (\Exception $e) {
             return response()->json([
                 "message" => "Terjadi kesalahan saat menyimpan data stok barang",
@@ -68,14 +65,14 @@ class stok_barangController extends Controller
     public function update(Request $request, $id) 
     {
         $validator = Validator::make($request->all(), [
-            'nama_barang' => 'sometimes|string|max:255',
+            'nama_barang' => 'sometimes|string|max:255|unique:stok,nama_barang,' . $id,
             'kuantitas' => 'required|integer|min:0',
             'kategori' => 'sometimes|string|max:100',
             'harga' => 'sometimes|numeric|min:0',
             'tanggal_transaksi' => 'sometimes|date',
             'dibayar_oleh' => 'sometimes|string|max:100',
             'notes' => 'nullable|string',
-            'tipe' => 'required|in:masuk,keluar', // 🔹 untuk menentukan logic stok
+            'tipe' => 'required|in:masuk,keluar',
         ]);
 
         if ($validator->fails()) {
@@ -116,9 +113,6 @@ class stok_barangController extends Controller
                 'notes' => $validated['notes'] ?? $stok_barang->notes,
                 'total' => $stok_barang->total,
             ]);
-
-            // (Opsional) Catat histori transaksi stok
-            // $stok_barang->catatHistori($validated['tipe'], $validated['kuantitas'], $validated['notes'] ?? null);
 
         } catch (\Exception $e) {
             return response()->json([
