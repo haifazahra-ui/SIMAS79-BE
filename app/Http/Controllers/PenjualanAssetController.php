@@ -18,6 +18,8 @@ class PenjualanAssetController extends Controller
         Karyawan::updateStatusKaryawan($id_karyawan);
     Karyawan::updateStatusKaryawan($id_karyawan);
         \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+
+    Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
     public function index()
