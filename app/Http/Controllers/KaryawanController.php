@@ -214,8 +214,7 @@ class KaryawanController extends Controller
             ->join('inventaris as i', 'pp.id_inventaris', '=', 'i.id_inventaris')
             ->where('pp.id_karyawan', $karyawan->id)
             ->select(
-        'pp.id_peminjaman',
-                'i.nama as nama_barang',
+                'pp.id_peminjaman',
                 'i.nama_barang as nama_barang',
                 'pp.tanggal_peminjaman',
                 'pp.tanggal_pengembalian',
