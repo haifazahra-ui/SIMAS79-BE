@@ -72,4 +72,3 @@ Route::delete("/penjualan_asset/{id}", [PenjualanAssetController::class, 'destro
 Route::get('/histori-stok', [HistoriStokController::class, 'index']);
 Route::post('/histori-stok', [HistoriStokController::class, 'store']);
 Route::get('/histori-stok/{id}', [HistoriStokController::class, 'show']);
-Route::delete('/histori-stok/{id}', [HistoriStokController::class, 'destroy']);

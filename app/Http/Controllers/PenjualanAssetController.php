@@ -14,6 +14,11 @@ class PenjualanAssetController extends Controller
 {
     private function updateKaryawanStatus($id_karyawan)
     {
+        // ✅ Panggil method updateStatusKaryawan dari model Karyawan
+        Karyawan::updateStatusKaryawan($id_karyawan);
+    Karyawan::updateStatusKaryawan($id_karyawan);
+        \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
+
     Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
@@ -75,6 +80,14 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
+        // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+        if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
+            return response()->json([
+                "message" => "Barang tidak dapat dijual karena kondisinya bukan 'Baik' atau statusnya bukan 'Tersedia'"
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // 🔸 Cegah penjualan jika status inventaris tidak valid
         $status_tidak_bisa_dijual = [
             'Dipinjam',
             'Terjual',
@@ -153,6 +166,14 @@ class PenjualanAssetController extends Controller
             $inventaris = Inventaris::findOrFail($penjualan->id_inventaris);
             $validated = $validator->validated();
 
+            // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+            if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
+                return response()->json([
+                    "message" => "Data penjualan tidak dapat diperbarui karena kondisi atau status barang tidak valid untuk dijual"
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            // 🔸 Hitung ulang sisa pembayaran
             $harga = $validated['harga_jual'] ?? $penjualan->harga_jual;
             $terbayar = $validated['jumlah_terbayar'] ?? $penjualan->jumlah_terbayar;
             $validated['sisa'] = max(0, $harga - $terbayar);

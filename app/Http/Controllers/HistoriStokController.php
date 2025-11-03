@@ -8,12 +8,20 @@ use Illuminate\Http\Response;
 
 class HistoriStokController extends Controller
 {
+
+    /**
+     * 🔹 Ambil semua histori stok
+     */
     public function index()
     {
         $data = HistoriStok::orderBy('tanggal_kejadian', 'desc')->get();
         return response()->json($data, 200);
     }
 
+
+    /**
+     * 🔹 Tambahkan histori stok baru
+     */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -33,23 +41,16 @@ class HistoriStokController extends Controller
         ], 201);
     }
 
+    /**
+     * 🔹 Tampilkan histori stok berdasarkan ID
+     */
     public function show($id)
     {
         $histori = HistoriStok::find($id);
         if (!$histori) {
             return response()->json(['message' => 'Data tidak ditemukan'], 404);
         }
+
         return response()->json($histori);
-    }
-
-    public function destroy($id)
-    {
-        $histori = HistoriStok::find($id);
-        if (!$histori) {
-            return response()->json(['message' => 'Data tidak ditemukan'], 404);
-        }
-        $histori->delete();
-
-        return response()->json(['message' => 'Data berhasil dihapus']);
     }
 }
