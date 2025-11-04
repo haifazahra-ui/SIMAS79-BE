@@ -22,22 +22,20 @@ class InventarisController extends Controller
     $data = Inventaris::with(['peminjaman', 'kendala'])->get();
 
     $data->transform(function ($item) {
-        // URL foto
         $item->foto_url = $item->foto ? $this->getFotoUrl($item->foto) : null;
 
-        // pastikan harga numeric (handle jika masih string seperti "2000.00" atau "Rp 2.000,00")
+        // pastikan harga numeric (handle jika masih string)
         $harga = is_numeric($item->harga)
             ? (float) $item->harga
             : (float) preg_replace('/[^\d]/', '', $item->harga);
 
-        // simpan harga asli agar backend tetap numerik (2000.00)
-        $item->harga = $harga;
+        $item->harga = (float) $harga;
 
-        // tampilkan harga di tabel sebagai "2.000,00"
+        // ✅ format tampilan tabel (2.000,00)
         $item->formatted_harga = number_format($item->harga, 2, ',', '.');
 
-        // tambahan tampilan dengan Rp di depan
-        $item->formatted_harga_rp = 'Rp ' . number_format($item->harga, 2, ',', '.');
+        // ✅ format dengan "Rp" tanpa ,00 (untuk tampilan yang ringkas)
+        $item->formatted_harga_rp = 'Rp ' . number_format($item->harga, 0, ',', '.');
 
         return $item;
     });
@@ -48,7 +46,6 @@ class InventarisController extends Controller
         'data' => $data
     ], Response::HTTP_OK);
 }
-
 
     public function store(Request $request)
     {
@@ -81,19 +78,27 @@ class InventarisController extends Controller
             $data['harga'] = $normalized === '' ? 0 : (int) $normalized;
         }
 
-        // upload foto
-        if ($request->hasFile('foto')) {
-            try {
-                $data['foto'] = $this->uploadFotoToMinio($request->file('foto'));
-            } catch (\Exception $e) {
-                return response()->json([
-                    'message' => 'Gagal mengupload foto ke MinIO.',
-                    'error' => $e->getMessage()
-                ], Response::HTTP_INTERNAL_SERVER_ERROR);
-            }
-        } else {
-            $data['foto'] = null;
-        }
+// upload foto
+if ($request->hasFile('foto')) {
+    try {
+        $filename = $this->uploadFotoToMinio($request->file('foto'));
+        $data['foto'] = $filename;
+
+        // log untuk debugging (optional)
+        Log::info('Foto berhasil diupload ke MinIO', ['filename' => $filename]);
+
+    } catch (\Exception $e) {
+        Log::error('Gagal upload foto ke MinIO', ['error' => $e->getMessage()]);
+        return response()->json([
+            'message' => 'Gagal mengupload foto ke MinIO.',
+            'error' => $e->getMessage()
+        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+    }
+} else {
+    Log::warning('Tidak ada file foto dikirim dari request.');
+    $data['foto'] = null;
+}
+
 
         $data['status'] = $data['status'] ?? 'Tersedia';
 
@@ -381,21 +386,18 @@ class InventarisController extends Controller
         return null;
     }
 
-    // Ambil dari config agar tetap terbaca walau config:cache aktif
-    $endpoint = config('filesystems.disks.minio.endpoint');
+    // Ambil konfigurasi dari filesystems.php
+    $endpoint = rtrim(config('filesystems.disks.minio.endpoint'), '/');
     $bucket = config('filesystems.disks.minio.bucket');
 
-    // Tambahkan protokol jika belum ada (jaga-jaga)
+    // Pastikan endpoint mengandung protokol
     if (!preg_match('/^https?:\/\//', $endpoint)) {
-        $endpoint = 'https://' . ltrim($endpoint, '/');
+        $endpoint = 'https://' . $endpoint;
     }
 
-    $endpoint = rtrim($endpoint, '/');
-    $bucket = ltrim($bucket, '/');
-
+    // Bentuk URL lengkap ke file di bucket MinIO
     return "{$endpoint}/{$bucket}/inventaris/{$filename}";
 }
-
 
 
 
