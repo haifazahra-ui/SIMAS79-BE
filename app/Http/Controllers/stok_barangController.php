@@ -21,7 +21,7 @@ class stok_barangController extends Controller
     public function store(Request $request) 
     {
         $validator = Validator::make($request->all(), [
-            'nama_barang' => 'required|string|max:255|unique:stok,nama_barang',
+            'nama_barang' => 'required|string|max:255|unique:stok_barang,nama_barang',
             'kuantitas' => 'required|integer|min:0',
             'kategori' => 'required|string|max:100',
             'harga' => 'required|numeric|min:0',
@@ -61,7 +61,7 @@ class stok_barangController extends Controller
     public function update(Request $request, $id) 
     {
         $validator = Validator::make($request->all(), [
-            'nama_barang' => 'sometimes|string|max:255|unique:stok,nama_barang,' . $id,
+            'nama_barang' => 'sometimes|string|max:255|unique:stok_barang,nama_barang,' . $id,
             'kuantitas' => 'required|integer|min:0',
             'kategori' => 'sometimes|string|max:100',
             'harga' => 'sometimes|numeric|min:0',
