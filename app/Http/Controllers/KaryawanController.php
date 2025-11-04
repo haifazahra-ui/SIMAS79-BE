@@ -107,53 +107,77 @@ class KaryawanController extends Controller
     }
 
     public function update(Request $request, $id)
-    {
-        $validator = Validator::make($request->all(), [
-            'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
-            'nama' => 'required|string|max:100',
-        ], [
-            'nip.required' => 'NIP wajib diisi.',
-            'nip.unique' => 'NIP sudah digunakan oleh karyawan lain.',
-            'nama.required' => 'Nama wajib diisi.',
-        ]);
+{
+    $validator = Validator::make($request->all(), [
+        'nip' => "required|string|max:20|unique:karyawan,nip,{$id}",
+        'nama' => 'required|string|max:100',
+        'status' => 'nullable|string|in:Inactive', // 🔹 TAMBAH VALIDASI INI
+    ], [
+        'nip.required' => 'NIP wajib diisi.',
+        'nip.unique' => 'NIP sudah digunakan oleh karyawan lain.',
+        'nama.required' => 'Nama wajib diisi.',
+        'status.in' => 'Status hanya boleh Inactive.', // 🔹 TAMBAH PESAN ERROR
+    ]);
 
-        if ($validator->fails()) {
+    if ($validator->fails()) {
+        return response()->json([
+            'message' => 'Validation failed.',
+            'errors' => $validator->errors()
+        ], Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    try {
+        $karyawan = Karyawan::findOrFail($id);
+
+        // ✅ Cek jika status Active, tolak update
+        if (strtolower($karyawan->status) === 'active') {
+            return response()->json([
+                'message' => 'Karyawan dengan status Active tidak dapat diedit.'
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        // 🔹 PERBAIKAN: Validasi tambahan - tidak boleh ubah status ke Active via update
+        if ($request->filled('status') && $request->input('status') === 'Active') {
             return response()->json([
                 'message' => 'Validation failed.',
-                'errors' => $validator->errors()
+                'errors' => ['status' => ['Tidak boleh mengubah status menjadi Active melalui update.']]
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        try {
-            $karyawan = Karyawan::findOrFail($id);
+        // Cek apakah sedang meminjam barang
+        $sedangMeminjam = DB::table('peminjaman_pengembalian')
+            ->where('id_karyawan', $karyawan->id)
+            ->where('status', 'Dipinjam')
+            ->exists();
 
-            $sedangMeminjam = DB::table('peminjaman_pengembalian')
-                ->where('id_karyawan', $karyawan->id)
-                ->where('status', 'Dipinjam')
-                ->exists();
-
-            if ($sedangMeminjam) {
-                return response()->json([
-                    'message' => 'Karyawan ini sedang meminjam barang, tidak dapat mengubah nama atau NIP.'
-                ], Response::HTTP_FORBIDDEN);
-            }
-
-            $karyawan->update($validator->validated());
-            $this->updateKaryawanStatus($karyawan->id);
-
+        if ($sedangMeminjam) {
             return response()->json([
-                'message' => 'Successfully updated karyawan.',
-                'total' => $karyawan->count(),
-                'data' => $karyawan
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to update karyawan.',
-                'error' => $e->getMessage()
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                'message' => 'Karyawan ini sedang meminjam barang, tidak dapat mengubah nama atau NIP.'
+            ], Response::HTTP_FORBIDDEN);
         }
+
+        // 🔹 PERBAIKAN: Jangan update status dari input user
+        $dataToUpdate = $validator->validated();
+        unset($dataToUpdate['status']); // 🔒 Hapus status dari data yang diupdate
+        
+        // ✅ Update hanya nip dan nama, status tetap dari sistem
+        $karyawan->update($dataToUpdate);
+        $this->updateKaryawanStatus($karyawan->id);
+
+        return response()->json([
+            'message' => 'Successfully updated karyawan.',
+            'total' => $karyawan->count(),
+            'data' => $karyawan
+        ], Response::HTTP_OK);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'message' => 'Failed to update karyawan.',
+            'error' => $e->getMessage()
+        ], Response::HTTP_INTERNAL_SERVER_ERROR);
     }
+}
+
 
     public function destroy($id)
     {

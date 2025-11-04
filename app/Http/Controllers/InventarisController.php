@@ -27,6 +27,8 @@ class InventarisController extends Controller
             } else {
                 $item->foto_url = null;
             }
+            // tambahkan formatted_harga untuk frontend
+            $item->formatted_harga = isset($item->harga) ? number_format($item->harga, 0, ',', '.') : null;
             return $item;
         });
 
@@ -45,10 +47,12 @@ class InventarisController extends Controller
             'no_inventaris' => 'required|string|max:50|unique:inventaris,no_inventaris',
             'kondisi' => 'required|in:Baik,Rusak',
             'status' => 'nullable|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
-            'harga' => 'required|numeric|min:0',
+            'harga' => 'required', // accept formatted or numeric, we'll normalize
             'spesifikasi_barang' => 'nullable|string',
             'keterangan' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+        ], [
+            'harga.required' => 'Harga wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -59,7 +63,15 @@ class InventarisController extends Controller
         }
 
         $data = $validator->validated();
-        
+
+        // Normalisasi harga jika dikirim sebagai string terformat (mis "1.500.000")
+        if (isset($data['harga'])) {
+            $raw = $data['harga'];
+            // ambil digit saja
+            $normalized = preg_replace('/[^\d]/', '', (string)$raw);
+            $data['harga'] = $normalized === '' ? 0 : (int)$normalized;
+        }
+
         if ($request->hasFile('foto')) {
             try {
                 $fotoFilename = $this->uploadFotoToMinio($request->file('foto'));
@@ -81,10 +93,11 @@ class InventarisController extends Controller
         $inventaris = Inventaris::create($data);
 
         $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+        $inventaris->formatted_harga = isset($inventaris->harga) ? number_format($inventaris->harga, 0, ',', '.') : null;
 
         return response()->json([
             'message' => 'Inventaris berhasil ditambahkan.',
-            'total' => $inventaris->count(),
+            'total' => 1,
             'data' => $inventaris
         ], Response::HTTP_CREATED);
     }
@@ -100,10 +113,11 @@ class InventarisController extends Controller
         }
 
         $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+        $inventaris->formatted_harga = isset($inventaris->harga) ? number_format($inventaris->harga, 0, ',', '.') : null;
 
         return response()->json([
             'message' => 'Detail inventaris berhasil diambil.',
-            'total' => $inventaris->count(),
+            'total' => 1,
             'data' => $inventaris
         ], Response::HTTP_OK);
     }
@@ -124,7 +138,7 @@ class InventarisController extends Controller
             'no_inventaris' => 'sometimes|required|string|max:50|unique:inventaris,no_inventaris,' . $id . ',id_inventaris',
             'kondisi' => 'sometimes|required|in:Baik,Rusak',
             'status' => 'sometimes|required|in:Tersedia,Dipinjam,Terjual,Tidak Tersedia,Belum Lunas,Permintaan Perbaikan,Dalam Perbaikan,Sudah Diperbaiki',
-            'harga' => 'sometimes|required|numeric|min:0',
+            'harga' => 'sometimes|required', // accept formatted or numeric
             'spesifikasi_barang' => 'nullable|string',
             'keterangan' => 'nullable|string',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
@@ -138,6 +152,13 @@ class InventarisController extends Controller
         }
 
         $data = $validator->validated();
+
+        // jika ada harga, normalisasi
+        if (isset($data['harga'])) {
+            $raw = $data['harga'];
+            $normalized = preg_replace('/[^\d]/', '', (string)$raw);
+            $data['harga'] = $normalized === '' ? 0 : (int)$normalized;
+        }
 
         if (isset($data['status'])) {
             $currentStatus = $inventaris->status;
@@ -195,10 +216,15 @@ class InventarisController extends Controller
                         ->whereIn('status', ['Open', 'In progress'])
                         ->update(['status' => 'Closed']);
                 } elseif ($newStatus === 'Sudah Diperbaiki') {
+                    // Tutup kendala
                     KendalaBarang::where('id_inventaris', $inventaris->id_inventaris)
                         ->whereIn('status', ['Open', 'In progress'])
                         ->update(['status' => 'Closed']);
 
+                    // Ubah kondisi menjadi Baik
+                    $inventaris->update(['kondisi' => 'Baik']);
+
+                    // Ubah status peminjaman terakhir menjadi Dipinjam
                     Pinjamkembali::where('id_inventaris', $inventaris->id_inventaris)
                         ->whereIn('status', ['Sedang Diperbaikan', 'Dipinjam'])
                         ->orderByDesc('id_peminjaman')
@@ -226,10 +252,11 @@ class InventarisController extends Controller
             DB::commit();
 
             $inventaris->foto_url = $this->getFotoUrl($inventaris->foto);
+            $inventaris->formatted_harga = isset($inventaris->harga) ? number_format($inventaris->harga, 0, ',', '.') : null;
 
             return response()->json([
                 'message' => 'Inventaris berhasil diperbarui.',
-                'total' => $inventaris->count(),
+                'total' => 1,
                 'data' => $inventaris
             ], Response::HTTP_OK);
         } catch (\Exception $e) {
@@ -242,43 +269,42 @@ class InventarisController extends Controller
     }
 
     public function destroy($id)
-{
-    $inventaris = Inventaris::find($id);
+    {
+        $inventaris = Inventaris::find($id);
 
-    if (!$inventaris) {
-        return response()->json([
-            'message' => 'Inventaris tidak ditemukan.'
-        ], Response::HTTP_NOT_FOUND);
-    }
-
-    if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
-        return response()->json([
-            'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
-        ], Response::HTTP_BAD_REQUEST);
-    }
-
-    if ($inventaris->status === 'Terjual') {
-        return response()->json([
-            'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
-        ], Response::HTTP_BAD_REQUEST);
-    }
-
-    if ($inventaris->foto) {
-        try {
-            $this->deleteFotoFromMinio($inventaris->foto);
-        } catch (\Exception $e) {
-            Log::error('Gagal hapus foto dari MinIO: ' . $e->getMessage());
+        if (!$inventaris) {
+            return response()->json([
+                'message' => 'Inventaris tidak ditemukan.'
+            ], Response::HTTP_NOT_FOUND);
         }
+
+        if (in_array($inventaris->status, ['Dipinjam', 'Permintaan Perbaikan', 'Dalam Perbaikan', 'Belum Lunas'])) {
+            return response()->json([
+                'message' => 'Inventaris dengan status ' . $inventaris->status . ' tidak dapat dihapus karena sedang dalam proses penggunaan atau perbaikan.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($inventaris->status === 'Terjual') {
+            return response()->json([
+                'message' => 'Barang yang sudah Terjual tidak dapat dihapus.'
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($inventaris->foto) {
+            try {
+                $this->deleteFotoFromMinio($inventaris->foto);
+            } catch (\Exception $e) {
+                Log::error('Gagal hapus foto dari MinIO: ' . $e->getMessage());
+            }
+        }
+
+        $inventaris->delete();
+
+        return response()->json([
+            'message' => 'Inventaris berhasil dihapus.',
+            'total' => 1,
+        ], Response::HTTP_OK);
     }
-
-    $inventaris->delete();
-
-    return response()->json([
-        'message' => 'Inventaris berhasil dihapus.',
-        'total' => $inventaris->count(),
-    ], Response::HTTP_OK);
-}
-
 
     public function search(Request $request)
     {
@@ -294,6 +320,7 @@ class InventarisController extends Controller
             } else {
                 $item->foto_url = null;
             }
+            $item->formatted_harga = isset($item->harga) ? number_format($item->harga, 0, ',', '.') : null;
             return $item;
         });
 
@@ -304,31 +331,32 @@ class InventarisController extends Controller
         ], Response::HTTP_OK);
     }
 
-private function uploadFotoToMinio($file)
-{
-    $extension = $file->getClientOriginalExtension();
-    
-    $now = Carbon::now();
-    $filename = 'inventaris_' . 
-               $now->format('Y') . '_' .
-               $now->format('m') . '_' .
-               $now->format('d') . '_' .
-               $now->format('H') . '_' .
-               $now->format('i') . '_' .
-               $now->format('s') . '_' .
-               Str::random(5) . '.' .
-               $extension;
-    
-    $path = 'inventaris/' . $filename;
-    
-    Storage::disk('minio')->put(
-        $path,
-        file_get_contents($file),
-        'public'
-    );
-    
-    return $filename;
-}
+    private function uploadFotoToMinio($file)
+    {
+        $extension = $file->getClientOriginalExtension();
+        
+        $now = Carbon::now();
+        $filename = 'inventaris_' . 
+                   $now->format('Y') . '_' .
+                   $now->format('m') . '_' .
+                   $now->format('d') . '_' .
+                   $now->format('H') . '_' .
+                   $now->format('i') . '_' .
+                   $now->format('s') . '_' .
+                   Str::random(5) . '.' .
+                   $extension;
+        
+        $path = 'inventaris/' . $filename;
+        
+        Storage::disk('minio')->put(
+            $path,
+            file_get_contents($file),
+            'public'
+        );
+        
+        return $filename;
+    }
+
     private function deleteFotoFromMinio($filename)
     {
         if (!$filename) {
@@ -343,21 +371,21 @@ private function uploadFotoToMinio($file)
     }
 
     private function getFotoUrl($filename)
-{
-    if (!$filename) {
-        return null;
+    {
+        if (!$filename) {
+            return null;
+        }
+
+        $endpoint = env('MINIO_ENDPOINT');
+        $bucket = env('MINIO_BUCKET'); 
+        
+        $endpoint = rtrim($endpoint, '/');
+        $bucket = ltrim($bucket, '/');
+        
+        return "{$endpoint}/{$bucket}/inventaris/{$filename}";
     }
 
-    $endpoint = env('MINIO_ENDPOINT');
-    $bucket = env('MINIO_BUCKET'); 
-    
-    $endpoint = rtrim($endpoint, '/');
-    $bucket = ltrim($bucket, '/');
-    
-    return "{$endpoint}/{$bucket}/inventaris/{$filename}";
-}
-
-public function showQrDetail($id)
+    public function showQrDetail($id)
     {
         $inventaris = Inventaris::with(['peminjaman', 'kendala'])->find($id);
 

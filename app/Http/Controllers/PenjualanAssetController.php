@@ -14,12 +14,11 @@ class PenjualanAssetController extends Controller
 {
     private function updateKaryawanStatus($id_karyawan)
     {
-        // ✅ Panggil method updateStatusKaryawan dari model Karyawan
+        // Memanggil method updateStatusKaryawan dari model Karyawan (tetap dipertahankan seperti semula)
         Karyawan::updateStatusKaryawan($id_karyawan);
-    Karyawan::updateStatusKaryawan($id_karyawan);
+        Karyawan::updateStatusKaryawan($id_karyawan);
         \App\Models\Karyawan::updateStatusKaryawan($id_karyawan);
-
-    Karyawan::updateStatusKaryawan($id_karyawan);
+        Karyawan::updateStatusKaryawan($id_karyawan);
     }
 
     public function index()
@@ -44,8 +43,16 @@ class PenjualanAssetController extends Controller
 
         $penjualan_asset = PenjualanAsset::with(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])->get();
 
+        // tambahkan formatted fields
+        $penjualan_asset->transform(function($p) {
+            $p->formatted_total_harga = isset($p->total_harga) ? number_format($p->total_harga, 0, ',', '.') : null;
+            $p->formatted_jumlah_dibayar = isset($p->jumlah_terbayar) ? number_format($p->jumlah_terbayar, 0, ',', '.') : null;
+            $p->formatted_sisa = isset($p->sisa) ? number_format($p->sisa, 0, ',', '.') : null;
+            return $p;
+        });
+
         return response()->json([
-            "message" => "Data penjualan berhasil ditambahkan.",
+            "message" => "Data penjualan berhasil diambil.",
             'total' => $penjualan_asset->count(),
             "data" => $penjualan_asset
         ], Response::HTTP_OK);
@@ -57,7 +64,7 @@ class PenjualanAssetController extends Controller
             'id_karyawan' => 'required|exists:karyawan,id',
             'id_inventaris' => 'required|exists:inventaris,id_inventaris',
             'tanggal' => 'required|date',
-            'harga_jual' => 'required|numeric|min:0',
+            // harga_jual will be taken from inventaris server-side
             'jumlah_terbayar' => 'nullable|numeric|min:0',
             'status' => 'required|in:lunas,belum lunas,dibatalkan',
             'metode_pembayaran' => 'required|in:Transfer,Tunai',
@@ -72,6 +79,7 @@ class PenjualanAssetController extends Controller
         }
 
         $validated = $validator->validated();
+
         $inventaris = Inventaris::find($validated['id_inventaris']);
 
         if (!$inventaris) {
@@ -80,14 +88,14 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
-        // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+        // Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
         if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
             return response()->json([
                 "message" => "Barang tidak dapat dijual karena kondisinya bukan 'Baik' atau statusnya bukan 'Tersedia'"
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // 🔸 Cegah penjualan jika status inventaris tidak valid
+        // Cegah penjualan jika status inventaris tidak valid (tetap pertahankan daftar semula)
         $status_tidak_bisa_dijual = [
             'Dipinjam',
             'Terjual',
@@ -108,12 +116,34 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        $validated['jumlah_terbayar'] = $validated['jumlah_terbayar'] ?? 0;
-        $validated['sisa'] = max(0, $validated['harga_jual'] - $validated['jumlah_terbayar']);
+        // server sebagai single source of truth: ambil total dari inventaris
+        $totalHarga = (int) $inventaris->harga;
+        $jumlahTerbayar = $validated['jumlah_terbayar'] ?? 0;
+
+        if ($jumlahTerbayar > $totalHarga) {
+            return response()->json([
+                "message" => "Jumlah dibayar tidak boleh melebihi total harga."
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $sisa = max(0, $totalHarga - $jumlahTerbayar);
 
         DB::beginTransaction();
         try {
-            $penjualan = PenjualanAsset::create($validated);
+            // prepare data untuk create, tetap pertahankan field nama yang sebelumnya digunakan
+            $createData = [
+                'id_karyawan' => $validated['id_karyawan'],
+                'id_inventaris' => $validated['id_inventaris'],
+                'tanggal' => $validated['tanggal'],
+                'harga_jual' => $totalHarga, // server source
+                'jumlah_terbayar' => $jumlahTerbayar,
+                'sisa' => $sisa,
+                'status' => $validated['status'],
+                'metode_pembayaran' => $validated['metode_pembayaran'],
+                'keterangan' => $validated['keterangan'] ?? null,
+            ];
+
+            $penjualan = PenjualanAsset::create($createData);
 
             $statusMapping = [
                 'belum lunas' => 'Belum Lunas',
@@ -121,16 +151,23 @@ class PenjualanAssetController extends Controller
                 'dibatalkan' => 'Tersedia'
             ];
 
+            // update inventaris status
             $inventaris->update(['status' => $statusMapping[$validated['status']]]);
 
             $this->updateKaryawanStatus($validated['id_karyawan']);
 
             DB::commit();
 
+            $penjualan = $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status']);
+            // add formatted fields
+            $penjualan->formatted_total_harga = number_format($totalHarga, 0, ',', '.');
+            $penjualan->formatted_jumlah_dibayar = number_format($jumlahTerbayar, 0, ',', '.');
+            $penjualan->formatted_sisa = number_format($sisa, 0, ',', '.');
+
             return response()->json([
                 "message" => "Penjualan asset berhasil ditambahkan",
-                'total' => $penjualan->count(),
-                "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+                'total' => 1,
+                "data" => $penjualan
             ], Response::HTTP_CREATED);
 
         } catch (\Exception $e) {
@@ -146,7 +183,7 @@ class PenjualanAssetController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'tanggal' => 'sometimes|date',
-            'harga_jual' => 'sometimes|numeric|min:0',
+            //'harga_jual' => 'sometimes|numeric|min:0', // harga tetap berasal dari inventaris
             'jumlah_terbayar' => 'sometimes|numeric|min:0',
             'status' => 'sometimes|in:lunas,belum lunas,dibatalkan',
             'metode_pembayaran' => 'sometimes|in:Transfer,Tunai',
@@ -166,18 +203,27 @@ class PenjualanAssetController extends Controller
             $inventaris = Inventaris::findOrFail($penjualan->id_inventaris);
             $validated = $validator->validated();
 
-            // ✅ Validasi kondisi & status inventaris (Hanya boleh kondisi 'Baik' dan status 'Tersedia')
+            // Validasi kondisi & status inventaris (tetap dijaga seperti semula)
             if ($inventaris->kondisi !== 'Baik' || $inventaris->status !== 'Tersedia') {
                 return response()->json([
                     "message" => "Data penjualan tidak dapat diperbarui karena kondisi atau status barang tidak valid untuk dijual"
                 ], Response::HTTP_BAD_REQUEST);
             }
 
-            // 🔸 Hitung ulang sisa pembayaran
-            $harga = $validated['harga_jual'] ?? $penjualan->harga_jual;
-            $terbayar = $validated['jumlah_terbayar'] ?? $penjualan->jumlah_terbayar;
-            $validated['sisa'] = max(0, $harga - $terbayar);
+            // total harga berasal dari inventory
+            $totalHarga = (int) $inventaris->harga;
+            $terbayar = $validated['jumlah_terbayar'] ?? $penjualan->jumlah_terbayar ?? 0;
 
+            if ($terbayar > $totalHarga) {
+                return response()->json([
+                    "message" => "Jumlah dibayar tidak boleh melebihi total harga."
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            $validated['sisa'] = max(0, $totalHarga - $terbayar);
+            // ensure harga_jual stored remains consistent with inventory
+            $validated['harga_jual'] = $totalHarga;
+            // status mapping if provided
             if (isset($validated['status'])) {
                 $statusMapping = [
                     'belum lunas' => 'Belum Lunas',
@@ -195,10 +241,15 @@ class PenjualanAssetController extends Controller
 
             DB::commit();
 
+            $penjualan = $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status']);
+            $penjualan->formatted_total_harga = number_format($totalHarga, 0, ',', '.');
+            $penjualan->formatted_jumlah_dibayar = number_format($penjualan->jumlah_terbayar ?? 0, 0, ',', '.');
+            $penjualan->formatted_sisa = number_format($penjualan->sisa ?? 0, 0, ',', '.');
+
             return response()->json([
                 "message" => "Penjualan asset berhasil diperbarui",
-                'total' => $penjualan->count(),
-                "data" => $penjualan->fresh()->load(['karyawan:id,nama', 'inventaris:id_inventaris,nama_barang,status'])
+                'total' => 1,
+                "data" => $penjualan
             ], Response::HTTP_OK);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
@@ -225,9 +276,13 @@ class PenjualanAssetController extends Controller
             ], Response::HTTP_NOT_FOUND);
         }
 
+        $penjualan->formatted_total_harga = isset($penjualan->harga_jual) ? number_format($penjualan->harga_jual, 0, ',', '.') : null;
+        $penjualan->formatted_jumlah_dibayar = isset($penjualan->jumlah_terbayar) ? number_format($penjualan->jumlah_terbayar, 0, ',', '.') : null;
+        $penjualan->formatted_sisa = isset($penjualan->sisa) ? number_format($penjualan->sisa, 0, ',', '.') : null;
+
         return response()->json([
             "message" => "Detail penjualan berhasil di akses",
-            'total' => $penjualan->count(),
+            'total' => 1,
             "data" => $penjualan
         ], Response::HTTP_OK);
     }
@@ -254,7 +309,7 @@ class PenjualanAssetController extends Controller
 
             return response()->json([
                 "message" => "Data penjualan asset berhasil dihapus",
-                'total' => $penjualan->count(),
+                'total' => 1,
             ], Response::HTTP_OK);
 
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
