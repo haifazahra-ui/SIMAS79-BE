@@ -30,11 +30,7 @@ class InventarisController extends Controller
             : (float) preg_replace('/[^\d]/', '', $item->harga);
 
         $item->harga = (float) $harga;
-
-        // ✅ format tampilan tabel (2.000,00)
         $item->formatted_harga = number_format($item->harga, 2, ',', '.');
-
-        // ✅ format dengan "Rp" tanpa ,00 (untuk tampilan yang ringkas)
         $item->formatted_harga_rp = 'Rp ' . number_format($item->harga, 0, ',', '.');
 
         return $item;
@@ -380,7 +376,7 @@ if ($request->hasFile('foto')) {
         }
     }
 
-    private function getFotoUrl($filename)
+private function getFotoUrl($filename)
 {
     if (!$filename) {
         return null;
@@ -388,16 +384,20 @@ if ($request->hasFile('foto')) {
 
     // Ambil konfigurasi dari filesystems.php
     $endpoint = rtrim(config('filesystems.disks.minio.endpoint'), '/');
-    $bucket = config('filesystems.disks.minio.bucket');
+    $bucket = trim(config('filesystems.disks.minio.bucket'), '/');
 
     // Pastikan endpoint mengandung protokol
     if (!preg_match('/^https?:\/\//', $endpoint)) {
         $endpoint = 'https://' . $endpoint;
     }
 
-    // Bentuk URL lengkap ke file di bucket MinIO
+    // Bersihkan path agar tidak ada double slash
+    $filename = ltrim($filename, '/');
+
+    // ✅ Bentuk URL bersih dan valid
     return "{$endpoint}/{$bucket}/inventaris/{$filename}";
 }
+
 
 
 
