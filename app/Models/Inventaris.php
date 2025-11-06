@@ -26,15 +26,6 @@ class Inventaris extends Model
         'foto',
     ];
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-
-=======
-    // Relasi ke peminjaman
-<<<<<<< HEAD
->>>>>>> dacb71f (fix: set primary key id_barang di model Inventaris agar find, update, dan delete berfungsi dengan benar)
-=======
->>>>>>> af33ae0 (refactor: pindahin semua response message di controller ke file konstanta biar rapi dan konsisten)
     public function peminjaman()
     {
         return $this->hasMany(Pinjamkembali::class, 'id_inventaris', 'id_inventaris');

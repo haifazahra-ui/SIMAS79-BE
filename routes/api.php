@@ -9,6 +9,7 @@ use App\Http\Controllers\KendalaBarangController;
 use App\Http\Controllers\stok_barangController;
 use App\Http\Controllers\PenjualanAssetController;
 use App\Http\Controllers\HistoriStokController;
+use App\Http\Controllers\DashboardController;
 
 Route::group(['prefix' => 'auth'], function () {
     Route::post('register', [AuthController::class, 'register']);
@@ -73,3 +74,6 @@ Route::get('/histori-stok', [HistoriStokController::class, 'index']);
 Route::post('/histori-stok', [HistoriStokController::class, 'store']);
 Route::get('/histori-stok/{id}', [HistoriStokController::class, 'show']);
 Route::delete('/histori-stok/{id}', [HistoriStokController::class, 'destroy']);
+
+// api dashboard
+Route::get('/dashboard', [DashboardController::class, 'index']);
